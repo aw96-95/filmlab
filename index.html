@@ -456,19 +456,39 @@ o=vec4(clamp(c,0.,1.),1.);}`,
     return {canvas, init, source, render, maxEdge};
   }
 
-  // Copies date, camera and location details from the original JPEG.
+  // Takes the date, camera and location details from the original JPEG or HEIC file.
   function exifOf(buf) {
-    const d = new DataView(buf); if (d.byteLength < 4 || d.getUint16(0) !== 0xFFD8) return null;
+    try { const d = new DataView(buf); return d.getUint16(0) === 0xFFD8 ? exifFromJpeg(buf, d) : d.getUint32(4) === 0x66747970 ? exifFromHeic(buf) : null; } catch { return null; }
+  }
+  // The pixels are already upright, and the old embedded thumbnail no longer matches.
+  function tidy(v, t) {
+    const le = v.getUint16(t) === 0x4949, ifd = t + v.getUint32(t + 4, le), n = v.getUint16(ifd, le);
+    for (let i = 0; i < n; i++) { const e = ifd + 2 + i * 12; if (v.getUint16(e, le) === 0x0112) v.setUint16(e + 8, 1, le); }
+    v.setUint32(ifd + 2 + n * 12, 0, le);
+  }
+  function exifFromJpeg(buf, d) {
     for (let p = 2; p + 4 < d.byteLength && d.getUint8(p) === 0xFF;) {
       const mark = d.getUint8(p + 1), len = d.getUint16(p + 2); if (mark === 0xDA) return null;
-      if (mark === 0xE1 && p + 2 + len <= d.byteLength && d.getUint32(p + 4) === 0x45786966) {
-        const seg = buf.slice(p, p + 2 + len), v = new DataView(seg), t = 10;
-        try { const le = v.getUint16(t) === 0x4949, ifd = t + v.getUint32(t + 4, le), n = v.getUint16(ifd, le);
-          // The pixels are already upright, and the old embedded thumbnail no longer matches.
-          for (let i = 0; i < n; i++) { const e = ifd + 2 + i * 12; if (v.getUint16(e, le) === 0x0112) v.setUint16(e + 8, 1, le); }
-          v.setUint32(ifd + 2 + n * 12, 0, le); return seg; } catch { return null; }
-      }
+      if (mark === 0xE1 && p + 2 + len <= d.byteLength && d.getUint32(p + 4) === 0x45786966) { const seg = buf.slice(p, p + 2 + len); tidy(new DataView(seg), 10); return seg; }
       p += 2 + len;
+    }
+    return null;
+  }
+  function exifFromHeic(buf) {
+    const b = new Uint8Array(buf), SIZE = [0, 1, 1, 2, 4, 8, 1, 1, 2, 4, 8, 4, 8];
+    for (let p = b.indexOf(0x45); p >= 0; p = b.indexOf(0x45, p + 1)) {
+      if (b[p + 1] !== 0x78 || b[p + 2] !== 0x69 || b[p + 3] !== 0x66 || b[p + 4] || b[p + 5]) continue;
+      const t = p + 6, v = new DataView(buf, t); if (v.byteLength < 8) return null;
+      const order = v.getUint16(0), le = order === 0x4949; if ((!le && order !== 0x4D4D) || v.getUint16(2, le) !== 42) continue;
+      // Follow the tags to find where the details end.
+      let end = 8; const todo = [v.getUint32(4, le)];
+      while (todo.length) {
+        const ifd = todo.pop(), n = v.getUint16(ifd, le); end = Math.max(end, ifd + 6 + n * 12);
+        for (let i = 0; i < n; i++) { const e = ifd + 2 + i * 12, tag = v.getUint16(e, le), size = (SIZE[v.getUint16(e + 2, le)] || 1) * v.getUint32(e + 4, le);
+          if (size > 4) end = Math.max(end, v.getUint32(e + 8, le) + size); if (tag === 0x8769 || tag === 0x8825 || tag === 0xA005) todo.push(v.getUint32(e + 8, le)); }
+      }
+      if (end + 8 > 65535 || end > v.byteLength) return null;
+      const seg = new Uint8Array(end + 10); seg.set([0xFF, 0xE1, end + 8 >> 8, end + 8 & 255]); seg.set(b.subarray(p, t + end), 4); tidy(new DataView(seg.buffer), 10); return seg.buffer;
     }
     return null;
   }
@@ -500,7 +520,7 @@ const TABS = {
 };
 
 let look = {...FL.RECIPES[0].look}, selected = 'original', tab = 'Recipes', cat = 'Popular', mine = [];
-let full = null, exif = null, previewCanvas = null, src = null, thumbSrc = null, comparing = false, sliding = false, busy = false;
+let full = null, exif = null, originalSize = 0, previewCanvas = null, src = null, thumbSrc = null, comparing = false, sliding = false, busy = false;
 const gpu = FL.renderer(), view = $('view'), ctx = view.getContext('2d');
 let ready = false;
 const recipes = () => [...FL.RECIPES, ...mine];
@@ -557,7 +577,7 @@ async function open(blob) {
     img.src = url; await img.decode();
     const s = Math.min(1, gpu.maxEdge() / Math.max(img.naturalWidth, img.naturalHeight));
     full = resized(img, img.naturalWidth * s, img.naturalHeight * s);
-    exif = FL.exifOf(await blob.arrayBuffer());
+    exif = FL.exifOf(await blob.arrayBuffer()); originalSize = blob.size;
     let c = full; while (c.width > 700) c = resized(c, c.width / 2, c.height / 2);
     const t = 260 / Math.min(c.width, c.height), small = resized(c, c.width * t, c.height * t);
     if (thumbSrc) thumbSrc.free(); thumbSrc = gpu.source(small); thumbSrc.canvas = small; thumbs.clear(); zoomTo(1);
@@ -567,6 +587,8 @@ async function open(blob) {
   } catch (e) { console.error(e); note('That photo couldn\u2019t be opened. Try another one.', 6000); }
   finally { URL.revokeObjectURL(url); }
 }
+// Newer iPhones can hand over the original HEIC file. Otherwise Safari converts it to a bigger JPEG first.
+if ('ManagedMediaSource' in window && navigator.maxTouchPoints) for (const id of ['file', 'first']) $(id).accept = 'image/*,image/heic,image/heif';
 $('file').onchange = $('first').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) open(f); };
 document.ondragover = e => e.preventDefault();
 document.ondrop = e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f && f.type.startsWith('image/')) open(f); };
@@ -575,7 +597,19 @@ document.ondrop = e => { e.preventDefault(); const f = e.dataTransfer.files[0]; 
 let output = null, downloads = null;
 const use = name => window.claude?.use ? window.claude.use(name).catch(() => null) : Promise.resolve(null);
 use('downloads').then(d => downloads = d);
-const jpeg = canvas => new Promise((yes, no) => canvas.toBlob(b => b ? yes(b) : no(Error('no image')), 'image/jpeg', .94));
+const jpeg = (canvas, q) => new Promise((yes, no) => canvas.toBlob(b => b ? yes(b) : no(Error('no image')), 'image/jpeg', q));
+// Finds the best quality that keeps the photo no bigger than the original file.
+async function jpegWithin(canvas, limit) {
+  const FLOOR = .4; let lo = FLOOR, hi = .92, q = .7, best = null;
+  for (let i = 0; i < 5; i++) {
+    const b = await jpeg(canvas, q);
+    if (b.size <= limit) { best = b; lo = q; if (b.size > limit * .93 || q >= .92) break; } else hi = q;
+    if (hi - lo < .02) break;
+    q = i === 0 && b.size < limit * .55 ? .92 : (lo + hi) / 2;
+  }
+  // Below this quality the picture itself suffers, so allow a slightly bigger file instead.
+  return best || jpeg(canvas, FLOOR);
+}
 $('save').onclick = async () => {
   if (busy || !full) return;
   busy = true; $('save').disabled = true; $('save').textContent = 'Saving'; await new Promise(r => setTimeout(r, 30));
@@ -583,7 +617,7 @@ $('save').onclick = async () => {
   try {
     let image = full, blob;
     for (let i = 0; !blob; i++) {
-      try { photo = gpu.source(image); gpu.render(photo, look, 64); blob = await jpeg(gpu.canvas); }
+      try { photo = gpu.source(image); gpu.render(photo, look, 64); blob = await jpegWithin(gpu.canvas, Math.max(60000, originalSize - (exif ? exif.byteLength : 0))); }
       // Older phones may refuse the largest size, so step down.
       catch (e) { if (i > 2) throw e; image = resized(full, image.width * .7, image.height * .7); }
       finally { photo?.free(); photo = null; }
