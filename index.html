@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FilmLab photo editor</title>
+<meta name="claude:search" content="A phone photo editor that gives pictures a film look. Add a photo, tap one of about 120 published Fujifilm camera recipes such as Kodachrome 64 or Portra 400, and save the result. Pinch to zoom in on the photo. Grain, glow, light and colour sliders sit behind a settings button. Dark full-screen page with glass controls. Also called a film simulation app, film filter app or grain editor.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FilmLab">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{--ink:#fff;--dim:rgba(255,255,255,.72);--pick:#ffd60a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;color-scheme:dark;background:#0b0b0d;color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,select,input{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--pick);outline-offset:2px}
+#mood{position:fixed;inset:-12%;width:124%;height:124%;object-fit:cover;filter:blur(38px) saturate(1.5) brightness(.5);pointer-events:none}
+main{position:relative;height:100%;max-width:720px;margin:auto;display:flex;flex-direction:column;gap:6px;padding:max(6px,env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-right,0px)) max(6px,calc(env(safe-area-inset-bottom,0px) - 12px)) max(8px,env(safe-area-inset-left,0px))}
+header,#panel,#tabs{position:relative;z-index:1}
+.glass{background:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,.08) 45%,rgba(255,255,255,.13));-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.42),inset 0 0 0 .5px rgba(255,255,255,.24),inset 0 -1px 1px rgba(255,255,255,.1),0 8px 28px rgba(0,0,0,.28)}
+header{min-height:36px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+.pill{min-height:44px;padding:0 18px;border-radius:22px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;position:relative;transition:transform .15s}
+.pill:active{transform:scale(.96)}
+.pill input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer;font-size:16px}
+.pill:focus-within{outline:2px solid var(--pick);outline-offset:2px}
+.main{background:var(--pick);color:#17140a}
+header .title{grid-column:2;grid-row:1;display:flex;align-items:center;gap:2px}header .end{grid-column:3;display:flex;gap:6px;justify-content:flex-end}
+header .pill{min-height:36px;padding:0 14px;font-size:15px;border-radius:18px}header .icon{width:36px;padding:0}
+header .pill::after{content:"";position:absolute;inset:-5px -3px}header .icon[aria-pressed=true]{color:var(--pick)}#photos{justify-self:start}
+h1{margin:0;font-size:15px;line-height:1.2;font-weight:600;text-align:center;overflow-wrap:anywhere}
+#revert{flex:none;color:var(--pick);width:36px;height:44px;margin-block:-4px;display:grid;place-items:center}
+#stage{flex:1;position:relative;margin-inline:-8px;touch-action:none;min-height:80px;-webkit-touch-callout:none}
+#view{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:4px;box-shadow:0 8px 36px rgba(0,0,0,.4);-webkit-touch-callout:none;will-change:transform}
+#fit{position:absolute;right:14px;top:6px;z-index:1;min-width:52px;min-height:36px;border-radius:18px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+#note{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);padding:7px 14px;border-radius:18px;font-size:14px;white-space:nowrap;pointer-events:none;transition:opacity .3s}
+#note.off{opacity:0}
+#panel{border-radius:22px;height:138px;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}
+#panel::-webkit-scrollbar,.strip::-webkit-scrollbar,.cats::-webkit-scrollbar{display:none}
+.cats{display:flex;overflow-x:auto;scrollbar-width:none;padding:0 6px;height:36px}
+.cats button{flex:none;padding:0 9px;font-size:13px;color:var(--dim)}
+.cats [aria-pressed=true]{color:#fff;font-weight:600;box-shadow:inset 0 -2px 0 -0px var(--pick)}
+.strip{display:flex;gap:0;overflow-x:auto;scrollbar-width:none;padding:6px 8px 0;height:102px;align-items:flex-start;scroll-padding:8px}
+.strip button{flex:none;width:76px;font-size:12px;line-height:14px;text-align:center;color:var(--dim)}
+.strip canvas{display:block;width:56px;height:56px;border-radius:13px;margin:0 auto 5px;background:rgba(255,255,255,.1)}
+.strip span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;max-height:28px;overflow:hidden;overflow-wrap:anywhere}
+.strip [aria-pressed=true]{color:#fff}
+.strip [aria-pressed=true] canvas{box-shadow:0 0 0 2px #fff}
+.rows{padding:6px 14px}
+.row{display:grid;grid-template-columns:86px 1fr 40px;align-items:center;gap:8px;min-height:42px;font-size:14px}
+.row output,.row .val{text-align:right;font-variant-numeric:tabular-nums;min-height:42px;color:var(--dim)}
+.row .val.on{color:var(--pick)}
+.row>select,.seg{grid-column:2/4}
+select{width:100%;min-height:36px;font-size:16px;border:0;border-radius:14px;padding:0 12px;background:rgba(0,0,0,.28)}
+.seg{display:flex;background:rgba(0,0,0,.28);border-radius:14px;padding:3px}
+.seg button{flex:1;min-height:32px;border-radius:11px;font-size:14px}
+.seg [aria-pressed=true]{background:rgba(255,255,255,.26);font-weight:600}
+.tip{font-size:13px;color:var(--dim);margin:4px 0 8px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:42px;margin:0;background:none;cursor:pointer;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,#fff var(--p),rgba(255,255,255,.25) var(--p))}
+input[type=range]::-moz-range-track{height:5px;border-radius:3px;background:linear-gradient(90deg,#fff var(--p),rgba(255,255,255,.25) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:20px;border-radius:10px;margin-top:-8px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+input[type=range]::-moz-range-thumb{width:34px;height:24px;border:0;border-radius:12px;background:#fff}
+#send{position:absolute;bottom:8px;left:0;right:0;display:flex;justify-content:center;--claude-color:#fff;--claude-radius:18px}
+#add{position:absolute;inset:0;margin:auto;width:min(300px,100%);height:min(340px,100%);border-radius:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-size:22px;font-weight:600;cursor:pointer;text-align:center;touch-action:manipulation}
+#add:active{transform:scale(.98)}#add:focus-within{outline:2px solid var(--pick);outline-offset:4px}
+#add img{width:104px;height:104px;border-radius:24px}
+#add small{font-size:15px;font-weight:400;color:var(--dim);max-width:220px}
+#add input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.card{font-size:13px;color:var(--dim);margin:8px 0 10px;-webkit-user-select:text;user-select:text}.card b{color:#fff}
+.rows .pill{width:100%;min-height:36px;font-size:14px;background:rgba(0,0,0,.28);margin:4px 0 10px}
+nav .end{color:var(--pick);font-weight:600}
+nav{display:flex;border-radius:22px;padding:3px}
+nav button{flex:1;min-height:38px;border-radius:19px;font-size:14px}
+nav [aria-pressed=true]{background:rgba(255,255,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.35);font-weight:600}
+dialog{border:0;border-radius:32px;color:#fff;padding:22px;width:min(400px,calc(100vw - 32px));max-height:calc(100% - 32px);background:rgba(44,44,48,.9);overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog h2{margin:0 0 6px;font-size:20px;line-height:1.2}
+dialog p{margin:0 0 14px;color:var(--dim);font-size:15px}
+dialog img{display:block;max-width:100%;max-height:44vh;margin:0 auto 14px;border-radius:14px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+dialog input{width:100%;min-height:46px;border:0;border-radius:14px;padding:0 14px;background:rgba(0,0,0,.35);margin-bottom:14px;-webkit-user-select:text;user-select:text}
+.acts{display:grid;gap:8px}.acts .pill{background:rgba(255,255,255,.14)}.acts .main{background:var(--pick)}.acts .bad{color:#ff8a80}
+@media(max-width:350px){nav button{font-size:13px}.row{grid-template-columns:78px 1fr 36px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-transparency:reduce){.glass{background:#2b2b2f;-webkit-backdrop-filter:none;backdrop-filter:none}}
+</style>
+</head>
+<body>
+<canvas id="mood" width="48" height="48" aria-hidden="true"></canvas>
+<main>
+  <header>
+    <label class="pill glass icon" id="photos" hidden><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="3"/><circle cx="7" cy="8" r="1.4"/><path d="m3 14.5 4.2-3.4 2.6 2 3.4-3.6 4 4"/></svg><input id="file" type="file" accept="image/*" aria-label="Choose another photo"></label>
+    <div class="title"><h1 id="title">FilmLab</h1><button id="revert" aria-label="Undo my changes to this recipe" hidden><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5 3.5 8.5 7 12M4 8.5h8a4 4 0 0 1 0 8H9"/></svg></button></div>
+    <div class="end"><button id="more" class="pill glass icon" aria-label="More settings" aria-pressed="false" hidden><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h7M14.5 6H17M3 14h2.5M10 14h7"/><circle cx="12.2" cy="6" r="2.1"/><circle cx="7.8" cy="14" r="2.1"/></svg></button><button id="save" class="pill main" hidden>Save</button></div>
+  </header>
+  <div id="stage">
+    <div id="send"><claude-share></claude-share></div>
+    <canvas id="view" role="img" aria-label="Your edited photo. Touch and hold to see the original." hidden></canvas>
+    <label id="add" class="glass"><img src="icon-180.png" alt="">Add a photo<small>Then tap a film recipe and save. That’s it.</small><input id="first" type="file" accept="image/*" aria-label="Add a photo"></label>
+    <button id="fit" class="glass" aria-label="Reset zoom" hidden>1×</button>
+    <div id="note" class="glass off" role="status"></div>
+  </div>
+  <section id="panel" class="glass" aria-label="Recipes and settings" hidden></section>
+  <nav id="tabs" class="glass" aria-label="More settings" hidden></nav>
+</main>
+<dialog id="ask" aria-labelledby="askTitle"><form method="dialog"><h2 id="askTitle">Name this recipe</h2><input id="recipeName" maxlength="40" placeholder="My Recipe" aria-label="Recipe name" autocomplete="off"><div class="acts"><button class="pill main" value="ok">Save recipe</button><button class="pill" value="">Cancel</button></div></form></dialog>
+<dialog id="manage" aria-labelledby="manageTitle"><form method="dialog"><h2 id="manageTitle"></h2><p>This is one of your own recipes.</p><div class="acts"><button class="pill main" value="update" id="manageUpdate">Update with current settings</button><button class="pill bad" value="delete">Delete recipe</button><button class="pill" value="">Cancel</button></div></form></dialog>
+<dialog id="done" aria-labelledby="doneTitle"><h2 id="doneTitle">Your photo is ready</h2><p id="doneText"></p><img id="result" alt="Edited photo, full size"><div class="acts"><button class="pill main" id="share">Save to iPhone</button><button class="pill" id="close">Back to editing</button></div></dialog>
+<script>
+// Colour engine. Matches the tested Swift version in FilmLab/Core.
+const FL = (() => {
+  const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
+  const mix = (a, b, t) => a + (b - a) * t;
+  const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+  const lin = x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4;
+  const gam = x => x <= .0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - .055;
+
+  // Per-hue arrays run: red, orange, yellow, green, cyan, blue, purple, magenta.
+  const HUES = [25, 60, 105, 145, 195, 255, 305, 350];
+  const GREY = [.25, .65, .10];
+  const film = (name, contrast, sat, more) => ({name, contrast, sat, fade: 0, hs: null, hh: null, hl: null, st: [0, 0], ht: [0, 0], mono: null, ...more});
+  // Approximations tuned by eye. They are not Fujifilm's own colour tables.
+  const FILMS = {
+    provia: film('Provia', .10, 1.06),
+    velvia: film('Velvia', .24, 1.28, {hs: [1.05, .95, 1.05, 1.15, 1.08, 1.12, 1.12, 1.10], hl: [-.02, 0, 0, -.03, -.03, -.05, -.03, -.02]}),
+    astia: film('Astia', .04, 1.08, {hs: [.96, .90, 1, 1.08, 1.05, 1.08, 1, 1], hl: [.01, .015, 0, 0, 0, 0, 0, 0]}),
+    classicChrome: film('Classic Chrome', .20, .80, {hs: [.95, .92, .86, .80, .85, .82, .70, .75], hh: [4, 2, -4, -8, 0, -10, -6, 4], hl: [-.03, -.01, -.01, -.03, -.03, -.04, -.03, -.03], st: [-.001, -.003]}),
+    realaAce: film('Reala Ace', .14, .98, {hs: [1, .97, .98, .94, 1, 1, .95, .98], hh: [0, 0, 0, 3, 0, -2, 0, 0]}),
+    proNegHi: film('Pro Neg. Hi', .14, .88, {hs: [.98, .95, .95, .92, .95, .95, .95, .95]}),
+    proNegStd: film('Pro Neg. Std', -.02, .84, {hs: [.98, .95, .95, .92, .95, .95, .95, .95]}),
+    classicNeg: film('Classic Neg.', .28, .90, {hs: [1.08, .96, .82, .72, .85, .80, .75, .95], hh: [-3, -2, 4, 14, 4, -12, -4, 0], hl: [-.03, 0, -.02, -.05, -.03, -.03, -.02, -.02], st: [-.007, -.003], ht: [.004, .005]}),
+    nostalgicNeg: film('Nostalgic Neg.', .06, .98, {hs: [1.08, 1.08, 1, .85, .85, .85, .9, 1], hh: [6, 5, -6, -8, 0, -6, 0, 6], st: [.003, .004], ht: [.004, .018]}),
+    eterna: film('Eterna', -.14, .70, {fade: .02, hh: [0, 0, 0, 6, 0, -5, 0, 0], st: [-.003, -.002]}),
+    bleachBypass: film('Bleach Bypass', .40, .38),
+    acros: film('Acros', .18, 1, {mono: GREY}),
+    acrosYellow: film('Acros + Yellow', .20, 1, {mono: [.38, .62, 0]}),
+    acrosRed: film('Acros + Red', .24, 1, {mono: [.85, .20, -.05]}),
+    acrosGreen: film('Acros + Green', .18, 1, {mono: [.08, .82, .10]}),
+    monochrome: film('Monochrome', .06, 1, {mono: GREY}),
+    sepia: film('Sepia', .04, 1, {mono: GREY, st: [.012, .030], ht: [.006, .030]}),
+  };
+  const ONES = Array(8).fill(1), ZEROS = Array(8).fill(0), BLUE = [0, 0, 0, 0, .5, 1, .6, 0];
+
+  const DEFAULT = {film: 'provia', strength: 100, exposure: 0, dynamicRange: 100, highlight: 0, shadow: 0, warmth: 0, shiftRed: 0, shiftBlue: 0,
+    color: 0, colorChrome: 0, colorChromeBlue: 0, sharpness: 0, clarity: 0, grain: 0, grainSize: 0, filmTexture: 0};
+  const look = o => ({...DEFAULT, ...o});
+  // Published camera recipes, exactly as their authors list them.
+  // wb is the camera's white balance: 'Auto', 'Daylight', 'Fluorescent 3' or a Kelvin number. dr 0 is DR-Auto.
+  // grain and the two chrome settings: 0 off, 1 weak, 2 strong. size: 0 small, 1 large, null not stated (treated as small).
+  const FXW = 'Ritchie Roesch, Fuji X Weekly', RB = 'Reggie Ballesteros';
+  const PUBLISHED = [
+    // The first 18 are the Popular set.
+    {name: "Reggie's Portra", by: RB, cat: "Kodak", film: 'classicChrome', dr: 0, h: -1, s: -1, c: 2, sh: -2, cl: 0, grain: 1, size: 0, cc: 2, fx: 1, wb: "Auto", r: 2, b: -4},
+    {name: "Kodachrome 64", by: FXW, cat: "Kodak", film: 'classicChrome', dr: 200, h: 0, s: 0, c: 2, sh: 1, cl: 3, grain: 1, size: 0, cc: 2, fx: 1, wb: "Daylight", r: 2, b: -5},
+    {name: "Kodak Portra 400", by: FXW, cat: "Kodak", film: 'classicChrome', dr: 400, h: 0, s: -2, c: 2, sh: -2, cl: -2, grain: 2, size: 0, cc: 2, fx: 1, wb: 5200, r: 1, b: -6},
+    {name: "Kodak Gold 200", by: FXW, cat: "Kodak", film: 'classicChrome', dr: 400, h: -1.5, s: 0.5, c: 3, sh: -2, cl: -2, grain: 2, size: 0, cc: 1, fx: 0, wb: "Daylight", r: 4, b: -5},
+    {name: "Pacific Blues", by: FXW, cat: "Everyday", film: 'classicNeg', dr: 400, h: -2, s: 3, c: 4, sh: -2, cl: -3, grain: 2, size: 1, cc: 2, fx: 2, wb: 5800, r: 1, b: -3},
+    {name: "CineStill 800T", by: FXW, cat: "Cinema", film: 'eterna', dr: 400, h: 0, s: 2, c: 4, sh: -3, cl: -5, grain: 2, size: 1, cc: 2, fx: 1, wb: "Fluorescent 3", r: -6, b: -4},
+    {name: "Superia Xtra 400", by: FXW, cat: "Fujifilm", film: 'classicNeg', dr: 400, h: 0, s: -1, c: 4, sh: -1, cl: -2, grain: 2, size: 0, cc: 0, fx: 2, wb: "Auto", r: 3, b: -5},
+    {name: "Reggie's Superia", by: FXW, cat: "Fujifilm", film: 'classicNeg', dr: 0, h: -2, s: -1, c: 1, sh: -2, cl: 0, grain: 2, size: 1, cc: 2, fx: 2, wb: "Auto", r: 1, b: -3},
+    {name: "Kodak Ultramax 400", by: FXW, cat: "Kodak", film: 'classicChrome', dr: 0, h: 1, s: 1, c: 4, sh: 0, cl: 3, grain: 2, size: 1, cc: 1, fx: 1, wb: "Auto", r: 1, b: -5},
+    {name: "Kodak Ektar 100", by: FXW, cat: "Kodak", film: 'classicChrome', dr: 0, h: 1, s: -2, c: 4, sh: 0, cl: 3, grain: 0, size: 0, cc: 2, fx: 1, wb: 6050, r: 3, b: 0},
+    {name: "Fujicolor Reala 100", by: FXW, cat: "Fujifilm", film: 'classicNeg', dr: 400, h: -1, s: -1, c: 0, sh: -2, cl: -3, grain: 1, size: 0, cc: 2, fx: 2, wb: "Daylight", r: 0, b: 0},
+    {name: "Fujicolor Pro 400H", by: FXW, cat: "Fujifilm", film: 'classicNeg', dr: 400, h: -2, s: 4, c: 4, sh: -2, cl: -4, grain: 2, size: 0, cc: 2, fx: 1, wb: 4900, r: 0, b: -4},
+    {name: "Nostalgia Negative", by: FXW, cat: "Vintage", film: 'nostalgicNeg', dr: 400, h: -1, s: 1, c: 4, sh: -1, cl: -3, grain: 2, size: 0, cc: 2, fx: 1, wb: "Daylight", r: 3, b: -3},
+    {name: "1970's Summer", by: FXW, cat: "Vintage", film: 'nostalgicNeg', dr: 400, h: -2, s: -0.5, c: -2, sh: -2, cl: -3, grain: 2, size: 1, cc: 2, fx: 2, wb: 6500, r: -1, b: -4},
+    {name: "Timeless Negative", by: FXW, cat: "Vintage", film: 'nostalgicNeg', dr: 400, h: 2, s: -2, c: -3, sh: 0, cl: -2, grain: 1, size: 0, cc: 2, fx: 0, wb: "Auto", r: 2, b: -3},
+    {name: "Vivid Velvia", by: FXW, cat: "Fujifilm", film: 'velvia', dr: 400, h: -1, s: -1, c: 4, sh: 1, cl: 3, grain: 1, size: 0, cc: 2, fx: 1, wb: "Auto", r: 1, b: -3},
+    {name: "Kodak Tri-X 400", by: FXW, cat: "B&W", film: 'acros', dr: 200, h: 0, s: 3, c: 0, sh: 1, cl: 4, grain: 2, size: 1, cc: 2, fx: 0, wb: "Daylight", r: 9, b: -9},
+    {name: "Ilford HP5 Plus 400", by: FXW, cat: "B&W", film: 'monochrome', dr: 400, h: -1, s: 1, c: 0, sh: -2, cl: 0, grain: 2, size: 1, cc: 0, fx: 0, wb: "Daylight", r: 1, b: -8},
+    {name: "1960 Chrome", by: FXW, cat: "Vintage", film: 'bleachBypass', dr: 400, h: -2, s: -1, c: 2, sh: -1, cl: -2, grain: 2, size: 1, cc: 2, fx: 1, wb: "Fluorescent 1", r: -2, b: -4},
+    {name: "Appalachian Negative", by: FXW, cat: "Everyday", film: 'nostalgicNeg', dr: 400, h: -1.5, s: 0, c: 4, sh: 2, cl: 0, grain: 1, size: 1, cc: 2, fx: 1, wb: 5200, r: 2, b: -2},
+    {name: "BewareMyVelvia", by: FXW, cat: "Fujifilm", film: 'velvia', dr: 200, h: 2, s: 2, c: 4, sh: 1, cl: 0, grain: 1, size: 0, cc: 2, fx: 2, wb: 6590, r: -9, b: 0},
+    {name: "California Summer", by: FXW, cat: "Vintage", film: 'nostalgicNeg', dr: 400, h: -2, s: -1, c: 4, sh: -2, cl: -4, grain: 1, size: 0, cc: 2, fx: 1, wb: 6700, r: -1, b: -6},
+    {name: "Classic Amber", by: FXW, cat: "Vintage", film: 'classicNeg', dr: 400, h: -1.5, s: 2.5, c: 4, sh: -2, cl: -3, grain: 1, size: 1, cc: 2, fx: 2, wb: "Fluorescent 1", r: 1, b: -6},
+    {name: "Classic Color", by: FXW, cat: "Everyday", film: 'classicChrome', dr: 400, h: -0.5, s: -2, c: 3, sh: -2, cl: -2, grain: 2, size: 0, cc: 2, fx: 2, wb: 5300, r: 0, b: -6},
+    {name: "Copenhagen Negative", by: FXW, cat: "Everyday", film: 'classicNeg', dr: 400, h: 2.5, s: -2, c: 4, sh: -2, cl: -3, grain: 2, size: 0, cc: 1, fx: 2, wb: 5700, r: 1, b: 1},
+    {name: "Easy Reala Ace", by: FXW, cat: "Fujifilm", film: 'realaAce', dr: 400, h: -1, s: 0, c: 0, sh: 0, cl: 0, grain: 1, size: 0, cc: 2, fx: 1, wb: "Auto", r: 0, b: 0},
+    {name: "Emulsion '86", by: FXW, cat: "Vintage", film: 'nostalgicNeg', dr: 400, h: -2, s: 2, c: 4, sh: -2, cl: -3, grain: 2, size: 0, cc: 2, fx: 0, wb: "Daylight", r: 2, b: -1},
+    {name: "Eterna Summer", by: FXW, cat: "Cinema", film: 'eterna', dr: 200, h: 2.5, s: 0, c: 4, sh: -1, cl: -3, grain: 2, size: 0, cc: 2, fx: 2, wb: "Daylight", r: 3, b: -7},
+    {name: "Fluorescent Night", by: FXW, cat: "Cinema", film: 'nostalgicNeg', dr: 200, h: -1, s: -1.5, c: 4, sh: -2, cl: -3, grain: 2, size: 0, cc: 2, fx: 1, wb: "Fluorescent 2", r: -8, b: -1},
+    {name: "Nostalgic Air", by: FXW, cat: "Vintage", film: 'nostalgicNeg', dr: 0, h: -1, s: 0, c: 4, sh: -2, cl: -3, grain: 2, size: 0, cc: 0, fx: 0, wb: "Auto", r: 5, b: -1},
+    {name: "Nostalgic Americana", by: FXW, cat: "Vintage", film: 'nostalgicNeg', dr: 200, h: -1, s: -1.5, c: -2, sh: -2, cl: -3, grain: 2, size: 1, cc: 2, fx: 0, wb: 5800, r: -2, b: -4},
+    {name: "PRO Negative 160C", by: FXW, cat: "Fujifilm", film: 'realaAce', dr: 200, h: -1, s: -1, c: 4, sh: -1, cl: -2, grain: 1, size: 0, cc: 2, fx: 0, wb: "Auto", r: 1, b: -2},
+    {name: "Pushed Analog", by: FXW, cat: "Everyday", film: 'realaAce', dr: 200, h: 1.5, s: 2, c: 4, sh: -1, cl: -3, grain: 2, size: 0, cc: 2, fx: 2, wb: "Fluorescent 1", r: -3, b: -2},
+    {name: "Reala Ace", by: FXW, cat: "Fujifilm", film: 'classicNeg', dr: 400, h: -1.5, s: -2, c: 2, sh: 0, cl: -2, grain: 1, size: 0, cc: 2, fx: 2, wb: "Auto", r: -1, b: 1},
+    {name: "Summer of 1960", by: FXW, cat: "Vintage", film: 'nostalgicNeg', dr: 400, h: 4, s: 2, c: 3, sh: -4, cl: -3, grain: 2, size: 0, cc: 0, fx: 2, wb: 5250, r: -3, b: -5},
+    {name: "Summer of '59", by: FXW, cat: "Vintage", film: 'eterna', dr: 400, h: 3, s: 0.5, c: 0, sh: -1, cl: -3, grain: 2, size: 0, cc: 1, fx: 2, wb: "Auto", r: 4, b: -8},
+    {name: "Summer Sun", by: FXW, cat: "Vintage", film: 'realaAce', dr: 200, h: -1, s: -2, c: 4, sh: -1, cl: -3, grain: 2, size: 0, cc: 2, fx: 1, wb: 7200, r: -2, b: 2},
+    {name: "Texas Sun", by: FXW, cat: "Everyday", film: 'classicChrome', dr: 200, h: -2, s: -0.5, c: 4, sh: -2, cl: 0, grain: 2, size: 0, cc: 2, fx: 1, wb: 6500, r: 2, b: -6},
+    {name: "Thommy's Ektachrome", by: FXW, cat: "Kodak", film: 'nostalgicNeg', dr: 100, h: 1.5, s: 1.5, c: 1, sh: -1, cl: -2, grain: 1, size: 0, cc: 1, fx: 0, wb: 5000, r: -1, b: 3},
+    {name: "Vintage Bronze", by: FXW, cat: "Vintage", film: 'bleachBypass', dr: 200, h: 0, s: -1, c: 0, sh: -2, cl: -2, grain: 1, size: 1, cc: 0, fx: 0, wb: "Daylight", r: 6, b: -8},
+    {name: "Vintage Cinema", by: FXW, cat: "Cinema", film: 'nostalgicNeg', dr: 400, h: 3, s: -2, c: -1, sh: -2, cl: -4, grain: 2, size: 0, cc: 2, fx: 0, wb: 4900, r: 3, b: 3},
+    {name: "Vivid Chrome", by: FXW, cat: "Everyday", film: 'velvia', dr: 400, h: -1, s: -0.5, c: 2, sh: -2, cl: 3, grain: 1, size: 0, cc: 2, fx: 0, wb: "Daylight", r: 2, b: -2},
+    {name: "Fujicolor 100 Industrial", by: FXW, cat: "Fujifilm", film: 'realaAce', dr: 400, h: 0.5, s: 1.5, c: -1, sh: -1, cl: -2, grain: 1, size: 0, cc: 1, fx: 0, wb: 3100, r: 8, b: -8},
+    {name: "Fujicolor Film", by: FXW, cat: "Fujifilm", film: 'realaAce', dr: 400, h: -1, s: -0.5, c: -2, sh: -1, cl: -2, grain: 2, size: 0, cc: 1, fx: 1, wb: 5500, r: -1, b: -1},
+    {name: "Fujicolor Natura 1600", by: FXW, cat: "Fujifilm", film: 'classicNeg', dr: 400, h: -1.5, s: 1.5, c: -2, sh: -2, cl: -4, grain: 2, size: 1, cc: 2, fx: 1, wb: 5500, r: -1, b: -2},
+    {name: "Fujicolor Super HG v2", by: FXW, cat: "Fujifilm", film: 'classicNeg', dr: 400, h: -1, s: 1, c: 2, sh: 0, cl: 2, grain: 1, size: 1, cc: 1, fx: 1, wb: "Auto", r: -3, b: -1},
+    {name: "Fujicolor Superia 100", by: FXW, cat: "Fujifilm", film: 'classicNeg', dr: 0, h: -1, s: -2, c: 1, sh: -2, cl: -2, grain: 1, size: 0, cc: 2, fx: 0, wb: "Daylight", r: 0, b: -1},
+    {name: "Fujicolor Superia 1600", by: FXW, cat: "Fujifilm", film: 'classicNeg', dr: 400, h: 0, s: 2, c: -3, sh: -1, cl: -4, grain: 2, size: 1, cc: 2, fx: 1, wb: "Daylight", r: 3, b: 1},
+    {name: "Fujifilm Negative", by: FXW, cat: "Fujifilm", film: 'realaAce', dr: 400, h: -1, s: -0.5, c: 2, sh: -1, cl: -2, grain: 1, size: 0, cc: 2, fx: 0, wb: 5000, r: 0, b: -2},
+    {name: "1971 Kodak", by: FXW, cat: "Kodak", film: 'nostalgicNeg', dr: 100, h: 2, s: -2, c: -2, sh: -4, cl: -4, grain: 1, size: 1, cc: 2, fx: 1, wb: 5900, r: -1, b: -6},
+    {name: "1976 Kodak", by: FXW, cat: "Kodak", film: 'nostalgicNeg', dr: 200, h: 1.5, s: 3, c: 4, sh: -2, cl: -3, grain: 2, size: 0, cc: 2, fx: 0, wb: "Auto", r: -2, b: -4},
+    {name: "Kodachrome 25", by: FXW, cat: "Kodak", film: 'classicChrome', dr: 400, h: 0.5, s: -0.5, c: 1, sh: 3, cl: 3, grain: 0, size: null, cc: 2, fx: 1, wb: "Daylight", r: 2, b: -4},
+    {name: "Kodacolor VR 200", by: FXW, cat: "Kodak", film: 'classicChrome', dr: 200, h: 1.5, s: 2.5, c: -4, sh: 1, cl: -2, grain: 1, size: 1, cc: 2, fx: 1, wb: 3000, r: 8, b: -8},
+    {name: "Kodak Farbwelt 200 Expired", by: FXW, cat: "Kodak", film: 'classicChrome', dr: 100, h: -2, s: -2, c: -3, sh: -4, cl: -4, grain: 2, size: 1, cc: 1, fx: 2, wb: 7500, r: 1, b: -4},
+    {name: "Kodak Gold Max 400 Expired", by: FXW, cat: "Kodak", film: 'realaAce', dr: 400, h: -1.5, s: 1.5, c: -2, sh: -2, cl: -3, grain: 2, size: 1, cc: 2, fx: 2, wb: 6700, r: 1, b: 4},
+    {name: "Kodak Negative", by: FXW, cat: "Kodak", film: 'nostalgicNeg', dr: 400, h: -0.5, s: 2.5, c: 4, sh: -1, cl: -3, grain: 1, size: 1, cc: 0, fx: 0, wb: "Auto", r: 1, b: -4},
+    {name: "Kodak Portra 800 v3", by: FXW, cat: "Kodak", film: 'classicChrome', dr: 400, h: -2, s: -0.5, c: 3, sh: -2, cl: -3, grain: 2, size: 1, cc: 2, fx: 1, wb: 6600, r: -1, b: -3},
+    {name: "Kodak Pro 400", by: FXW, cat: "Kodak", film: 'realaAce', dr: 400, h: -2, s: 0, c: 1, sh: -2, cl: -2, grain: 2, size: 0, cc: 0, fx: 2, wb: 5200, r: 2, b: -3},
+    {name: "Kodak Royal Gold 400", by: FXW, cat: "Kodak", film: 'classicNeg', dr: 400, h: -1, s: 1, c: 4, sh: -1, cl: -3, grain: 2, size: 0, cc: 2, fx: 2, wb: "Shade", r: 3, b: 5},
+    {name: "Kodak Vericolor III 160", by: FXW, cat: "Kodak", film: 'nostalgicNeg', dr: 0, h: -2, s: -1, c: 2, sh: -2, cl: -2, grain: 1, size: 0, cc: 2, fx: 2, wb: 3200, r: 7, b: -8},
+    {name: "Kodak Vericolor VPS", by: FXW, cat: "Kodak", film: 'nostalgicNeg', dr: 400, h: -1, s: 2, c: 3, sh: -1, cl: -2, grain: 2, size: 1, cc: 2, fx: 2, wb: 4500, r: 2, b: -5},
+    {name: "Kodak Vericolor Warm", by: FXW, cat: "Kodak", film: 'nostalgicNeg', dr: 100, h: -2, s: -1, c: 2, sh: -2, cl: -2, grain: 1, size: 0, cc: 2, fx: 2, wb: 3000, r: 8, b: -9},
+    {name: "Agfa Ultra 100 v2", by: FXW, cat: "Vintage", film: 'nostalgicNeg', dr: 400, h: 1.5, s: 1, c: 3, sh: -2, cl: -2, grain: 1, size: 1, cc: 1, fx: 1, wb: 5800, r: -3, b: -3},
+    {name: "CineStill 400D v1", by: FXW, cat: "Cinema", film: 'astia', dr: 200, h: 3, s: 1, c: 2, sh: -2, cl: -4, grain: 2, size: 0, cc: 2, fx: 2, wb: "Fluorescent 1", r: -6, b: -3},
+    {name: "CineStill 400D v2", by: FXW, cat: "Cinema", film: 'astia', dr: 200, h: -2, s: 0, c: 2, sh: -2, cl: -4, grain: 2, size: 0, cc: 2, fx: 1, wb: "Fluorescent 1", r: -2, b: 4},
+    {name: "Pushed CineStill 800T", by: FXW, cat: "Cinema", film: 'bleachBypass', dr: 400, h: -0.5, s: 1.5, c: 3, sh: 0, cl: -3, grain: 2, size: 1, cc: 2, fx: 1, wb: 7700, r: -9, b: 5},
+    {name: "Ilford FP4 Plus 125", by: FXW, cat: "B&W", film: 'monochrome', dr: 200, h: -0.5, s: -1.5, c: 0, sh: 0, cl: 2, grain: 1, size: 1, cc: 0, fx: 0, wb: "Daylight", r: 6, b: -8},
+    {name: "Classic B&W", by: FXW, cat: "B&W", film: 'acrosGreen', dr: 200, h: 3, s: 4, c: 0, sh: 1, cl: 3, grain: 2, size: 1, cc: 0, fx: 0, wb: "Incandescent", r: -9, b: 9},
+    {name: "FRGMT B&W", by: FXW, cat: "B&W", film: 'acros', dr: 0, h: 4, s: 2, c: 0, sh: -4, cl: 5, grain: 2, size: 1, cc: 0, fx: 0, wb: "Auto", r: 0, b: 0},
+    {name: "Kodak Plus-X 125", by: FXW, cat: "B&W", film: 'acros', dr: 200, h: -1, s: 1, c: 0, sh: -1, cl: 2, grain: 1, size: 1, cc: 2, fx: 0, wb: "Daylight", r: 9, b: 9},
+    {name: "Kodak T-Max P3200", by: FXW, cat: "B&W", film: 'acros', dr: 400, h: 1, s: 3, c: 0, sh: 2, cl: 1, grain: 2, size: 1, cc: 0, fx: 0, wb: 5500, r: 4, b: 7},
+    {name: "Agfa Scala", by: FXW, cat: "B&W", film: 'acros', dr: 100, h: 4, s: 0, c: 0, sh: 1, cl: 2, grain: 1, size: 0, cc: 0, fx: 0, wb: "Auto", r: 0, b: 0},
+    {name: "Acros Agfa APX 400", by: FXW, cat: "B&W", film: 'acros', dr: 400, h: -2, s: 4, c: 0, sh: 4, cl: 0, grain: 1, size: null, cc: 2, fx: 0, wb: "Auto", r: 1, b: 0},
+    {name: "Analog Color", by: FXW, cat: "Everyday", film: 'proNegStd', dr: 200, h: 3, s: 0, c: -1, sh: 1, cl: 0, grain: 2, size: null, cc: 2, fx: 0, wb: "Daylight", r: -3, b: 1},
+    {name: "Balan Colour", by: "Gajan Balan", cat: "Everyday", film: 'provia', dr: 400, h: -1, s: -1, c: 0, sh: 1, cl: 0, grain: 1, size: null, cc: 0, fx: 1, wb: "Auto", r: 0, b: 0},
+    {name: "Big Softy", by: "Gajan Balan", cat: "Everyday", film: 'proNegStd', dr: 100, h: -1, s: 0, c: -2, sh: 0, cl: 0, grain: 1, size: null, cc: 0, fx: 0, wb: "Auto", r: 0, b: 0},
+    {name: "Bleach Bypass", by: FXW, cat: "Cinema", film: 'classicNeg', dr: 100, h: 2, s: 4, c: -4, sh: -1, cl: 3, grain: 2, size: 1, cc: 1, fx: 2, wb: "Daylight", r: -1, b: 1},
+    {name: "Chrome Colour", by: "Gajan Balan", cat: "Everyday", film: 'classicChrome', dr: 100, h: -2, s: 2, c: 0, sh: 2, cl: 0, grain: 0, size: null, cc: 2, fx: 0, wb: "Auto", r: 0, b: 0},
+    {name: "Cine Teal", by: FXW, cat: "Cinema", film: 'eterna', dr: 200, h: -2, s: 4, c: -1, sh: -2, cl: -5, grain: 1, size: 1, cc: 1, fx: 2, wb: 4550, r: 1, b: -9},
+    {name: "Classic Neg Film", by: FXW, cat: "Fujifilm", film: 'classicNeg', dr: 200, h: 1, s: 0, c: 3, sh: 0, cl: 2, grain: 1, size: 1, cc: 1, fx: 1, wb: "Auto", r: 4, b: -4},
+    {name: "Classic Slide", by: FXW, cat: "Everyday", film: 'classicChrome', dr: 400, h: 1, s: 2, c: 0, sh: 1, cl: 0, grain: 1, size: null, cc: 0, fx: 0, wb: "Daylight", r: -2, b: 3},
+    {name: "Classy Chrome", by: "Gajan Balan", cat: "Everyday", film: 'classicChrome', dr: 400, h: -1, s: -1, c: 0, sh: 0, cl: 0, grain: 1, size: null, cc: 1, fx: 2, wb: "Daylight", r: 0, b: 0},
+    {name: "Classy Neg", by: "Gajan Balan", cat: "Fujifilm", film: 'classicNeg', dr: 400, h: -2, s: -2, c: 2, sh: 1, cl: 0, grain: 1, size: null, cc: 0, fx: 2, wb: "Auto", r: 0, b: 0},
+    {name: "Docu Classic Chrome", by: "John Peltier", cat: "Everyday", film: 'classicChrome', dr: 0, h: 1, s: 0, c: 2, sh: 0, cl: 2, grain: 1, size: 1, cc: 0, fx: 1, wb: "Auto", r: 0, b: 0},
+    {name: "Docu Classic Neg", by: "John Peltier", cat: "Fujifilm", film: 'classicNeg', dr: 0, h: -1, s: 0, c: -1, sh: 0, cl: 2, grain: 1, size: 1, cc: 1, fx: 0, wb: "Auto", r: 0, b: 0},
+    {name: "Dramatic Monochrome", by: FXW, cat: "B&W", film: 'monochrome', dr: 200, h: 4, s: 4, c: 0, sh: 3, cl: 0, grain: 2, size: null, cc: 2, fx: 0, wb: "Auto", r: 0, b: 0},
+    {name: "Elite Chrome 200 Color Fade", by: FXW, cat: "Kodak", film: 'classicChrome', dr: 200, h: 0, s: 2, c: -2, sh: -4, cl: 0, grain: 2, size: null, cc: 2, fx: 0, wb: 8300, r: 4, b: 8},
+    {name: "Eterna Low Contrast", by: FXW, cat: "Cinema", film: 'eterna', dr: 200, h: -2, s: -1, c: 4, sh: -4, cl: 0, grain: 2, size: null, cc: 2, fx: 0, wb: 5900, r: -3, b: 3},
+    {name: "Faded Color", by: FXW, cat: "Vintage", film: 'classicChrome', dr: 100, h: 3, s: 4, c: 4, sh: 2, cl: 0, grain: 2, size: null, cc: 2, fx: 0, wb: "Auto", r: 0, b: 0},
+    {name: "Fujichrome Sensia 100", by: FXW, cat: "Fujifilm", film: 'provia', dr: 400, h: 0, s: 2, c: 0, sh: 1, cl: 0, grain: 1, size: null, cc: 0, fx: 0, wb: "Fluorescent 2", r: -1, b: -3},
+    {name: "Fujicolor Superia 800", by: FXW, cat: "Fujifilm", film: 'classicNeg', dr: 400, h: -1, s: 1, c: -1, sh: -1, cl: -4, grain: 2, size: 1, cc: 2, fx: 1, wb: "Daylight", r: -1, b: -3},
+    {name: "Ilford HP5+ Push Process", by: FXW, cat: "B&W", film: 'acros', dr: 0, h: 3, s: 4, c: 0, sh: -2, cl: 0, grain: 2, size: null, cc: 2, fx: 0, wb: "Auto", r: 0, b: 0},
+    {name: "Jeff Davenport Night", by: FXW, cat: "Cinema", film: 'proNegHi', dr: 400, h: 1, s: 0, c: 2, sh: 1, cl: 0, grain: 1, size: null, cc: 2, fx: 0, wb: 2650, r: -1, b: 4},
+    {name: "Kodacolor", by: FXW, cat: "Kodak", film: 'classicChrome', dr: 400, h: -1, s: 2, c: -2, sh: 2, cl: 0, grain: 2, size: null, cc: 0, fx: 0, wb: 6300, r: -1, b: -4},
+    {name: "Kodak Portra 160", by: FXW, cat: "Kodak", film: 'classicChrome', dr: 0, h: -2, s: -2, c: 1, sh: -2, cl: 0, grain: 1, size: null, cc: 0, fx: 0, wb: "Daylight", r: 4, b: -5},
+    {name: "Lomography Color 100", by: FXW, cat: "Vintage", film: 'velvia', dr: 400, h: 1, s: 1, c: -3, sh: 1, cl: 0, grain: 1, size: null, cc: 1, fx: 0, wb: "Shade", r: -3, b: 7},
+    {name: "Polaroid", by: FXW, cat: "Vintage", film: 'eterna', dr: 400, h: 4, s: -2, c: -2, sh: -1, cl: 0, grain: 2, size: null, cc: 0, fx: 0, wb: "Auto", r: 5, b: -5},
+    {name: "Sepia", by: FXW, cat: "B&W", film: 'sepia', dr: 400, h: 3, s: 3, c: 0, sh: -2, cl: 2, grain: 2, size: 1, cc: 0, fx: 0, wb: "Auto", r: 0, b: 0},
+    {name: "Taste Rainbows", by: "Gajan Balan", cat: "Everyday", film: 'velvia', dr: 400, h: 0, s: 2, c: 2, sh: 1, cl: 0, grain: 0, size: null, cc: 0, fx: 0, wb: "Daylight", r: 0, b: 0},
+    {name: "The Cinema", by: "Gajan Balan", cat: "Cinema", film: 'eterna', dr: 100, h: 1, s: 2, c: 2, sh: 1, cl: 0, grain: 2, size: 1, cc: 1, fx: 1, wb: "Auto", r: 0, b: 0},
+    {name: "The Rockwell", by: FXW, cat: "Everyday", film: 'velvia', dr: 200, h: -1, s: -1, c: 4, sh: 4, cl: 5, grain: 1, size: null, cc: 2, fx: 2, wb: "Auto", r: 1, b: -1},
+    {name: "Urban Vintage Chrome", by: FXW, cat: "Vintage", film: 'classicChrome', dr: 200, h: 0, s: 2, c: -4, sh: 0, cl: 0, grain: 1, size: null, cc: 0, fx: 0, wb: 4300, r: -1, b: -3},
+    {name: "Velvia", by: FXW, cat: "Fujifilm", film: 'velvia', dr: 0, h: 0, s: 1, c: 3, sh: 2, cl: 0, grain: 1, size: null, cc: 2, fx: 0, wb: "Auto", r: 1, b: -1},
+    {name: "Warm Contrast", by: FXW, cat: "Everyday", film: 'proNegStd', dr: 200, h: 1, s: 3, c: 4, sh: 1, cl: 0, grain: 2, size: null, cc: 0, fx: 0, wb: "Auto", r: -2, b: -4},
+    {name: "Luís Costa Big Negative", by: "Luís Costa", cat: "Everyday", film: 'classicNeg', dr: 400, h: -2, s: 0, c: 3, sh: 0, cl: -3, grain: 2, size: 1, cc: 1, fx: 2, wb: "Auto", r: -2, b: -5},
+    {name: "Luís Costa B&W", by: "Luís Costa", cat: "B&W", film: 'acrosRed', dr: 200, h: 3, s: 4, c: 0, sh: -1, cl: 0, grain: 0, size: 0, cc: 0, fx: 0, wb: "Auto", r: 0, b: 0},
+    {name: "Luís Costa Color (Fuji)", by: "Luís Costa", cat: "Fujifilm", film: 'classicNeg', dr: 200, h: 1, s: 0, c: 3, sh: 0, cl: 0, grain: 2, size: 1, cc: 0, fx: 1, wb: "Auto", r: -2, b: -4},
+    {name: "Luís Costa Color", by: "Luís Costa", cat: "Everyday", film: 'classicNeg', dr: 200, h: 1, s: 0, c: 3, sh: 0, cl: 0, grain: 2, size: 1, cc: 0, fx: 1, wb: "Auto", r: 4, b: -4},
+    {name: "Classic Neg Fade", by: "Luís Costa", cat: "Fujifilm", film: 'classicNeg', dr: 400, h: -1, s: -1, c: -1, sh: -4, cl: 0, grain: 2, size: 0, cc: 2, fx: 1, wb: "Auto", r: 2, b: -5},
+    {name: "The Big Negative (Fine Grain)", by: "The Big Negative", cat: "Everyday", film: 'classicNeg', dr: 400, h: -2, s: -2, c: 3, sh: 0, cl: 4, grain: 0, size: 0, cc: 2, fx: 2, wb: "Auto", r: -2, b: -5},
+    {name: "The Big Negative", by: "The Big Negative", cat: "Everyday", film: 'classicNeg', dr: 400, h: -2, s: -2, c: 3, sh: 0, cl: 4, grain: 2, size: 1, cc: 2, fx: 2, wb: "Auto", r: -2, b: -5},
+    {name: "Zach Mendez Kodachrome 64", by: "Zach Mendez", cat: "Kodak", film: 'classicChrome', dr: 0, h: 0, s: 0, c: 0, sh: 1, cl: 3, grain: 1, size: 1, cc: 2, fx: 1, wb: "Auto", r: 2, b: -5},
+    {name: "Agfachrome Cool Film", by: "film.recipes", cat: "Vintage", film: 'classicChrome', dr: 400, h: 1, s: -1, c: -2, sh: 0, cl: 0, grain: 2, size: 0, cc: 0, fx: 0, wb: "Auto", r: -3, b: 1},
+    {name: "Kodak Portra Urban", by: "film.recipes", cat: "Kodak", film: 'classicChrome', dr: 200, h: 1, s: -1, c: 2, sh: -2, cl: 0, grain: 1, size: 0, cc: 1, fx: 0, wb: "Auto", r: 2, b: -5},
+    {name: "Vibrant Astia Soft", by: "Osan Bilgi", cat: "Fujifilm", film: 'astia', dr: 400, h: -2, s: 1, c: 1, sh: -2, cl: -4, grain: 2, size: 1, cc: 2, fx: 1, wb: "Auto", r: 2, b: -2},
+    {name: "CubanAce", by: "Osan Bilgi", cat: "Everyday", film: 'realaAce', dr: 400, h: -2, s: 2, c: 1, sh: 0, cl: -4, grain: 2, size: 1, cc: 2, fx: 2, wb: "Auto", r: 4, b: -5},
+    {name: "Classic Cuban Negative", by: "Osan Bilgi", cat: "Everyday", film: 'classicNeg', dr: 400, h: -2, s: 1, c: 4, sh: 0, cl: -4, grain: 2, size: 1, cc: 2, fx: 2, wb: "Auto", r: 4, b: -5},
+    {name: "Summer Chrome", by: "Osan Bilgi", cat: "Vintage", film: 'classicChrome', dr: 400, h: -2, s: -2, c: 4, sh: 0, cl: -4, grain: 2, size: 1, cc: 2, fx: 2, wb: "Auto", r: 5, b: -6},
+    {name: "Alpine Negative", by: "Osan Bilgi", cat: "Everyday", film: 'classicNeg', dr: 400, h: -2, s: 1, c: 4, sh: 0, cl: -3, grain: 0, size: null, cc: 0, fx: 2, wb: "Auto", r: 2, b: -4},
+    {name: "McCurry Kodachrome", by: FXW, cat: "Kodak", film: 'classicChrome', dr: 100, h: 0, s: 0, c: 2, sh: -2, cl: 0, grain: 1, size: 0, cc: 2, fx: 0, wb: 5900, r: -1, b: 4},
+    {name: "Kodak Brilliance", by: FXW, cat: "Kodak", film: 'classicChrome', dr: 200, h: 4, s: -2, c: 4, sh: -1, cl: 2, grain: 1, size: 0, cc: 2, fx: 1, wb: "Daylight", r: 2, b: -1},
+  ];
+  // The phone has already balanced the photo for its light, so Auto and Daylight change nothing.
+  // Other settings shift it by half of what the camera would do, measured in mireds from 5500K.
+  const kelvinWarmth = wb => { const k = {'Fluorescent 1': 6500, 'Fluorescent 2': 5000, 'Fluorescent 3': 4200, Shade: 7500, Incandescent: 3000}[wb] || +wb; return k ? Math.max(-100, Math.min(100, Math.round((1e6 / 5500 - 1e6 / k) * .95))) : 0; };
+  const fromCamera = p => look({film: p.film, dynamicRange: p.dr || 200, highlight: p.h, shadow: p.s, color: p.c, sharpness: p.sh, clarity: p.cl,
+    grain: [0, 35, 70][p.grain], grainSize: p.size || 0, colorChrome: p.cc, colorChromeBlue: p.fx, warmth: kelvinWarmth(p.wb), shiftRed: p.r, shiftBlue: p.b});
+  const signed = n => n > 0 ? '+' + n : '' + n, LEVEL = ['Off', 'Weak', 'Strong'];
+  const cardText = p => [FILMS[p.film].name, p.dr ? 'DR' + p.dr : 'DR-Auto', 'Highlight ' + signed(p.h), 'Shadow ' + signed(p.s), ...(FILMS[p.film].mono ? [] : ['Color ' + signed(p.c)]), 'Sharpness ' + signed(p.sh), 'Clarity ' + signed(p.cl),
+    'Grain ' + LEVEL[p.grain] + (p.grain && p.size !== null ? p.size ? ' Large' : ' Small' : ''), 'Color Chrome ' + LEVEL[p.cc], 'FX Blue ' + LEVEL[p.fx], 'White balance ' + (typeof p.wb === 'number' ? p.wb + 'K' : p.wb) + ', Red ' + signed(p.r) + ', Blue ' + signed(p.b)].join(' \u00b7 ');
+  const RECIPES = [{id: 'original', name: 'Original', look: look({strength: 0})},
+    ...PUBLISHED.map((p, i) => ({popular: i < 18, cat: p.cat, id: p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name: p.name, by: p.by, card: cardText(p), look: fromCamera(p)}))];
+
+  // Returns grade(r, g, b, out). Values are gamma-encoded, 0 to 1: sRGB normally, Display P3 when p3 is set.
+  function grader(k, p3) {
+    const f = FILMS[k.film] || FILMS.provia, hs = f.hs || ONES, hh = f.hh || ZEROS, hl = f.hl || ZEROS;
+    const gain = 2 ** k.exposure, warm = k.warmth / 100 * .35;
+    const wr = 2 ** (.035 * k.shiftRed + warm), wb = 2 ** (.045 * k.shiftBlue - warm), wn = 1 / (.2290 * wr + .6917 + .0793 * wb);
+    const dr = k.dynamicRange === 400 ? 2 : k.dynamicRange === 200 ? 1 : 0, strength = clamp(k.strength / 100);
+    // clamp: rounding can push white just past 1, which would give NaN here.
+    const expose = x => gain === 1 ? x : gain > 1 ? 1 - (1 - clamp(x)) ** gain : x * gain;
+    const tone = x => {
+      let y = x - f.contrast * Math.sin(2 * Math.PI * x) / (2 * Math.PI);
+      if (x < .5) y += Math.sin(Math.PI * x / .5) ** 2 * (-.017 * k.shadow + .006 * dr);
+      else y += Math.sin(Math.PI * (x - .5) / .5) ** 2 * (.017 * k.highlight - .022 * dr);
+      return clamp(f.fade + (1 - f.fade) * y);
+    };
+    const c = [0, 0, 0];
+    // Oklab to linear light in the output colour space.
+    const toRGB = (L, a, b) => {
+      const l = (L + .3963377774 * a + .2158037573 * b) ** 3, m = (L - .1055613458 * a - .0638541728 * b) ** 3, s = (L - .0894841775 * a - 1.2914855480 * b) ** 3;
+      const r = 4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, g = -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, u = -.0041960863 * l - .7034186147 * m + 1.7076147010 * s;
+      if (p3) { c[0] = .8224621 * r + .1775380 * g; c[1] = .0331941 * r + .9668058 * g; c[2] = .0170827 * r + .0723974 * g + .9105199 * u; }
+      else { c[0] = r; c[1] = g; c[2] = u; }
+      return Math.min(c[0], c[1], c[2]) >= -.0005 && Math.max(c[0], c[1], c[2]) <= 1.0005;
+    };
+    return (ir, ig, ib, out) => {
+      let r = lin(ir), g = lin(ig), b = lin(ib);
+      if (!p3) { const x = r, y = g; r = .8224621 * x + .1775380 * y; g = .0331941 * x + .9668058 * y; b = .0170827 * x + .0723974 * y + .9105199 * b; }
+      r = expose(r) * wr * wn; g = expose(g) * wn; b = expose(b) * wb * wn;
+      if (f.mono) r = g = b = Math.max(0, f.mono[0] * r + f.mono[1] * g + f.mono[2] * b);
+      r = lin(tone(gam(clamp(r)))); g = lin(tone(gam(clamp(g)))); b = lin(tone(gam(clamp(b))));
+      const sr = 1.2249401 * r - .2249404 * g, sg = -.0420569 * r + 1.0420571 * g, sb = -.0196376 * r - .0786361 * g + 1.0982735 * b;
+      const l = Math.cbrt(.4122214708 * sr + .5363325363 * sg + .0514459929 * sb), m = Math.cbrt(.2119034982 * sr + .6806995451 * sg + .1073969566 * sb), s = Math.cbrt(.0883024619 * sr + .2817188376 * sg + .6299787005 * sb);
+      let L = .2104542553 * l + .7936177850 * m - .0040720468 * s, A = 1.9779984951 * l - 2.4285922050 * m + .4505937099 * s, B = .0259040371 * l + .7827717662 * m - .8086757660 * s;
+      const ch = Math.hypot(A, B);
+      if (!f.mono && ch > 1e-6) {
+        let h = Math.atan2(B, A) * 180 / Math.PI; if (h < 0) h += 360;
+        const w = h < HUES[0] ? h + 360 : h; let i = 7; while (i > 0 && w < HUES[i]) i--;
+        const j = (i + 1) % 8, t = smooth(HUES[i], j ? HUES[j] : HUES[0] + 360, w), at = v => mix(v[i], v[j], t);
+        const vivid = smooth(.02, .16, ch), blue = at(BLUE), deep = smooth(.08, .24, ch);
+        let n = ch * f.sat * mix(1, at(hs), vivid) * (1 + k.color * .09);
+        h += at(hh) * vivid; L += at(hl) * vivid;
+        L -= deep * (1 - blue) * .030 * k.colorChrome + deep * blue * .040 * k.colorChromeBlue;
+        n *= 1 - .35 * k.filmTexture / 100 * smooth(.80, 1, L);
+        A = n * Math.cos(h * Math.PI / 180); B = n * Math.sin(h * Math.PI / 180);
+      }
+      const T = clamp(L), sh = smooth(0, .25, T) * (1 - smooth(.3, .7, T)), hi = smooth(.45, .85, T) * (1 - smooth(.94, 1, T));
+      A += sh * f.st[0] + hi * f.ht[0]; B += sh * f.st[1] + hi * f.ht[1];
+      // Lower saturation only as far as needed, so strong colours keep their hue.
+      if (!toRGB(T, A, B)) { let lo = 0, up = 1; for (let i = 0; i < 10; i++) { const q = (lo + up) / 2; if (toRGB(T, A * q, B * q)) lo = q; else up = q; } toRGB(T, A * lo, B * lo); }
+      out[0] = mix(ir, gam(clamp(c[0])), strength); out[1] = mix(ig, gam(clamp(c[1])), strength); out[2] = mix(ib, gam(clamp(c[2])), strength);
+    };
+  }
+
+  function cube(k, n) {
+    const v = new Float32Array(n * n * n * 4), g = grader(k), o = [0, 0, 0]; let p = 0;
+    for (let b = 0; b < n; b++) for (let y = 0; y < n; y++) for (let r = 0; r < n; r++) {
+      g(r / (n - 1), y / (n - 1), b / (n - 1), o); v[p++] = o[0]; v[p++] = o[1]; v[p++] = o[2]; v[p++] = 1;
+    }
+    return v;
+  }
+
+  // Grain scales with the photo, so the preview and the saved photo look alike.
+  const TILE = 512;
+  const grainRadius = (size, edge) => edge * (size ? .00030 : .00018);
+  const grainOpacity = (amount, r) => clamp(amount / 100) * .20 * r / Math.sqrt(r * r + 1 / 12);
+  function grainTile(radius) {
+    const N = TILE, M = N - 1;
+    const noise = seed => { const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+      return Float32Array.from({length: N * N}, () => Math.sqrt(-2 * Math.log(Math.max(rnd(), 1e-9))) * Math.cos(2 * Math.PI * rnd())); };
+    const norm = v => { let m = 0, s = 0; for (const x of v) m += x; m /= v.length; for (const x of v) s += (x - m) ** 2; s = 1 / Math.sqrt(s / v.length); return v.map(x => (x - m) * s); };
+    const blur = (v, r) => { const e = Math.max(1, Math.ceil(r * 3)), w = Array.from({length: 2 * e + 1}, (_, i) => Math.exp(-((i - e) ** 2) / (2 * r * r)));
+      const a = new Float32Array(N * N), o = new Float32Array(N * N);
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let s = 0; for (let d = -e; d <= e; d++) s += v[y * N + (x + d & M)] * w[d + e]; a[y * N + x] = s; }
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let s = 0; for (let d = -e; d <= e; d++) s += a[(y + d & M) * N + x] * w[d + e]; o[y * N + x] = s; }
+      return norm(o); };
+    const a = blur(noise(1), radius), b = blur(noise(2), radius * 1.8);
+    return Uint8Array.from(norm(a.map((x, i) => x * .95 + b[i] * .25)), x => Math.round(clamp(.5 + .16 * x) * 255));
+  }
+
+  // Draws a look on the GPU into its own canvas.
+  function renderer() {
+    const canvas = document.createElement('canvas');
+    let gl, half, P, cubeTex, cubeKey, tiles;
+    const HEAD = '#version 300 es\nprecision highp float;precision highp sampler3D;in vec2 v;out vec4 o;uniform sampler2D a;\n';
+    const SRC = {
+      copy: 'void main(){o=texture(a,v);}',
+      blur: 'uniform vec2 d;uniform float s;void main(){vec3 c=texture(a,v).rgb;float w=1.;int n=int(ceil(s*3.));for(int i=1;i<=n;i++){float k=exp(-float(i*i)/(2.*s*s));vec2 q=d*float(i);c+=(texture(a,v+q).rgb+texture(a,v-q).rgb)*k;w+=2.*k;}o=vec4(c/w,1.);}',
+      light: 'uniform sampler3D cube;uniform sampler2D soft;uniform float clar,n;void main(){vec3 s=texture(a,v).rgb;s=clamp(s+(s-texture(soft,v).rgb)*clar,0.,1.);vec3 c=texture(cube,s*(n-1.)/n+.5/n).rgb;float m=max(dot(c,vec3(.2126,.7152,.0722)),.8*max(c.r,max(c.g,c.b)));o=vec4(vec3(smoothstep(.72,1.,m)),1.);}',
+      final: `uniform sampler3D cube;uniform sampler2D soft,halo,haze,grain;uniform float clar,sharp,srad,tex,gop,n;uniform vec2 px;
+vec3 small(){vec3 c=texture(a,v).rgb*1.;float w=1.;for(int i=0;i<8;i++){float t=float(i)*.7853982;vec2 u=vec2(cos(t),sin(t));vec2 q=vec2(cos(t+.39),sin(t+.39));c+=texture(a,v+u*px*srad).rgb*.75+texture(a,v+q*px*srad*2.).rgb*.27;w+=1.02;}return c/w;}
+void main(){vec3 s=texture(a,v).rgb,c=s+(s-texture(soft,v).rgb)*clar;if(sharp!=0.)c+=(s-small())*sharp;
+c=texture(cube,clamp(c,0.,1.)*(n-1.)/n+.5/n).rgb;
+if(tex>0.){c=1.-(1.-c)*(1.-texture(halo,v).r*vec3(1.,.28,.08)*.55*tex);c=1.-(1.-c)*(1.-texture(haze,v).r*vec3(1.,.93,.85)*.30*tex);}
+if(gop>0.){float l=dot(c,vec3(.2126,.7152,.0722));float k=smoothstep(-.12,.35,l)*(1.-.88*smoothstep(.5,1.,l));c+=gop*k*(2.*texelFetch(grain,ivec2(gl_FragCoord.xy)%${TILE},0).r-1.);}
+o=vec4(clamp(c,0.,1.),1.);}`,
+    };
+    const tex = (w, h, inner, fmt, type, data, filter = gl.LINEAR) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, inner, w, h, 0, fmt, type, data);
+      for (const [p, q] of [[gl.TEXTURE_MIN_FILTER, filter], [gl.TEXTURE_MAG_FILTER, filter], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, p, q); return t; };
+    const target = (w, h) => { const t = half ? tex(w, h, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, null) : tex(w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, null); const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return {t, f, w, h}; };
+    const drop = x => { if (x) { gl.deleteTexture(x.t); gl.deleteFramebuffer(x.f); } };
+    function draw(name, to, textures, numbers = {}) {
+      const p = P[name]; gl.useProgram(p.id); gl.bindFramebuffer(gl.FRAMEBUFFER, to ? to.f : null); gl.viewport(0, 0, to ? to.w : canvas.width, to ? to.h : canvas.height);
+      let i = 0; for (const k in textures) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(k === 'cube' ? gl.TEXTURE_3D : gl.TEXTURE_2D, textures[k]); gl.uniform1i(p.u(k), i++); }
+      for (const k in numbers) { const v = numbers[k]; v.length ? gl.uniform2f(p.u(k), ...v) : gl.uniform1f(p.u(k), v); }
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    const fitTo = (w, h, edge) => { const s = Math.min(1, edge / Math.max(w, h)); return [Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s))]; };
+    function blurred(from, w, h, sigma) { const x = target(w, h), y = target(w, h); draw('blur', x, {a: from}, {d: [1 / w, 0], s: sigma}); draw('blur', y, {a: x.t}, {d: [0, 1 / h], s: sigma}); drop(x); return y; }
+
+    function init() {
+      gl = canvas.getContext('webgl2', {alpha: false, antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance'});
+      if (!gl) return false;
+      half = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')); cubeTex = null; cubeKey = ''; tiles = new Map(); P = {};
+      const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+      const vs = shader(gl.VERTEX_SHADER, '#version 300 es\nout vec2 v;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);v=p*.5+.5;gl_Position=vec4(p,0.,1.);}');
+      for (const k in SRC) { const id = gl.createProgram(), fs = shader(gl.FRAGMENT_SHADER, HEAD + SRC[k]); gl.attachShader(id, vs); gl.attachShader(id, fs); gl.linkProgram(id);
+        if (!gl.getProgramParameter(id, gl.LINK_STATUS) && !gl.isContextLost()) throw Error(k + ': ' + gl.getShaderInfoLog(fs) + gl.getProgramInfoLog(id));
+        const seen = {}; P[k] = {id, u: n => seen[n] ??= gl.getUniformLocation(id, n)}; }
+      return true;
+    }
+
+    // Uploads a photo and the soft copy that Clarity needs.
+    function source(image) {
+      const w = image.width, h = image.height, edge = Math.max(w, h);
+      const t = tex(1, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, image); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      const [lw, lh] = fitTo(w, h, 768), low = target(lw, lh); draw('copy', low, {a: t});
+      const soft = blurred(low.t, lw, lh, Math.max(lw, lh) * .012);
+      return {t, low, soft, w, h, edge, free() { gl.deleteTexture(t); drop(low); drop(soft); }};
+    }
+
+    function setCube(k, n) {
+      const key = n + JSON.stringify([k.film, k.strength, k.exposure, k.dynamicRange, k.highlight, k.shadow, k.warmth, k.shiftRed, k.shiftBlue, k.color, k.colorChrome, k.colorChromeBlue, k.filmTexture]);
+      if (key === cubeKey) return; cubeKey = key;
+      gl.deleteTexture(cubeTex); cubeTex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_3D, cubeTex);
+      gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA16F, n, n, n, 0, gl.RGBA, gl.FLOAT, cube(k, n));
+      for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_3D, p, gl.LINEAR);
+      for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, p, gl.CLAMP_TO_EDGE);
+    }
+
+    function tile(r) {
+      const key = r.toFixed(2); if (tiles.has(key)) return tiles.get(key);
+      if (tiles.size > 7) { for (const t of tiles.values()) gl.deleteTexture(t); tiles.clear(); }
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); const t = tex(TILE, TILE, gl.R8, gl.RED, gl.UNSIGNED_BYTE, grainTile(+key), gl.NEAREST); tiles.set(key, t); return t;
+    }
+
+    function render(s, k, n = 33) {
+      if (canvas.width !== s.w || canvas.height !== s.h) { canvas.width = s.w; canvas.height = s.h; }
+      if (gl.drawingBufferWidth !== s.w || gl.drawingBufferHeight !== s.h) throw Error('too large');
+      const q = k.strength / 100;
+      if (q <= 0) { draw('copy', null, {a: s.t}); return canvas; }
+      setCube(k, n);
+      const clar = k.clarity * (k.clarity > 0 ? .07 : .06) * q, sharp = k.sharpness * (k.sharpness > 0 ? .15 : .12) * q, tx = k.filmTexture / 100 * q;
+      const r = grainRadius(k.grainSize, s.edge), gop = k.grain > 0 ? grainOpacity(k.grain * q, r) : 0;
+      let halo, haze;
+      if (tx > 0) {
+        const {w, h} = s.low, e = Math.max(w, h), light = target(w, h); draw('light', light, {a: s.low.t, cube: cubeTex, soft: s.soft.t}, {clar, n});
+        halo = blurred(light.t, w, h, e * .005); const [hw, hh] = fitTo(w, h, 256); haze = blurred(halo.t, hw, hh, Math.max(hw, hh) * .0214); drop(light);
+      }
+      const none = s.soft.t;
+      draw('final', null, {a: s.t, cube: cubeTex, soft: s.soft.t, halo: halo ? halo.t : none, haze: haze ? haze.t : none, grain: gop ? tile(r) : none},
+        {clar, sharp, srad: Math.max(.6, s.edge * .0006) * 1.2, tex: tx, gop, n, px: [1 / s.w, 1 / s.h]});
+      drop(halo); drop(haze); return canvas;
+    }
+    const maxEdge = () => Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE));
+    return {canvas, init, source, render, maxEdge};
+  }
+
+  // Copies date, camera and location details from the original JPEG.
+  function exifOf(buf) {
+    const d = new DataView(buf); if (d.byteLength < 4 || d.getUint16(0) !== 0xFFD8) return null;
+    for (let p = 2; p + 4 < d.byteLength && d.getUint8(p) === 0xFF;) {
+      const mark = d.getUint8(p + 1), len = d.getUint16(p + 2); if (mark === 0xDA) return null;
+      if (mark === 0xE1 && p + 2 + len <= d.byteLength && d.getUint32(p + 4) === 0x45786966) {
+        const seg = buf.slice(p, p + 2 + len), v = new DataView(seg), t = 10;
+        try { const le = v.getUint16(t) === 0x4949, ifd = t + v.getUint32(t + 4, le), n = v.getUint16(ifd, le);
+          // The pixels are already upright, and the old embedded thumbnail no longer matches.
+          for (let i = 0; i < n; i++) { const e = ifd + 2 + i * 12; if (v.getUint16(e, le) === 0x0112) v.setUint16(e + 8, 1, le); }
+          v.setUint32(ifd + 2 + n * 12, 0, le); return seg; } catch { return null; }
+      }
+      p += 2 + len;
+    }
+    return null;
+  }
+  async function withExif(blob, seg) {
+    if (!seg) return blob;
+    const b = await blob.arrayBuffer(), d = new DataView(b); let p = 2;
+    while (d.getUint8(p) === 0xFF && (d.getUint8(p + 1) === 0xE0 || d.getUint8(p + 1) === 0xE1)) p += 2 + d.getUint16(p + 2);
+    // EXIF has to come first, so it takes the place of the browser's own header.
+    return new Blob([b.slice(0, 2), seg, b.slice(p)], {type: 'image/jpeg'});
+  }
+  return {FILMS, DEFAULT, RECIPES, PUBLISHED, look, grader, cube, grainTile, grainRadius, grainOpacity, renderer, exifOf, withExif, smooth};
+})();
+
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const same = (a, b) => Object.keys(FL.DEFAULT).every(k => a[k] === b[k]);
+
+const EFFECT = [[0, 'Off'], [1, 'Weak'], [2, 'Strong']];
+const TABS = {
+  Recipes: null,
+  Film: [{k: 'film', name: 'Film', pick: Object.entries(FL.FILMS).map(([k, f]) => [k, f.name])}, {k: 'strength', name: 'Strength', min: 0, max: 100, zero: 100}, {save: 1}, {card: 1}],
+  Texture: [{k: 'grain', name: 'Grain', min: 0, max: 100}, {k: 'grainSize', name: 'Grain size', seg: [[0, 'Small'], [1, 'Large']]}, {k: 'filmTexture', name: 'Film glow', min: 0, max: 100}, {tip: 'On a Fujifilm camera, Weak grain is about 35 and Strong is about 70.'}],
+  Light: [{k: 'exposure', name: 'Exposure', min: -2, max: 2, step: .1}, {k: 'highlight', name: 'Highlight', min: -2, max: 4, step: .5}, {k: 'shadow', name: 'Shadow', min: -2, max: 4, step: .5}, {k: 'dynamicRange', name: 'Range', seg: [[100, 'DR100'], [200, 'DR200'], [400, 'DR400']]}, {tip: 'Shadow works as on a Fujifilm camera: higher is darker.'}],
+  Color: [{k: 'color', name: 'Color', min: -4, max: 4}, {k: 'warmth', name: 'Warmth', min: -100, max: 100}, {k: 'shiftRed', name: 'WB red', min: -9, max: 9}, {k: 'shiftBlue', name: 'WB blue', min: -9, max: 9}, {k: 'colorChrome', name: 'Chrome', seg: EFFECT}, {k: 'colorChromeBlue', name: 'FX Blue', seg: EFFECT}],
+  Detail: [{k: 'sharpness', name: 'Sharpness', min: -4, max: 4}, {k: 'clarity', name: 'Clarity', min: -5, max: 5}],
+};
+
+let look = {...FL.RECIPES[0].look}, selected = 'original', tab = 'Recipes', cat = 'Popular', mine = [];
+let full = null, exif = null, previewCanvas = null, src = null, thumbSrc = null, comparing = false, sliding = false, busy = false;
+const gpu = FL.renderer(), view = $('view'), ctx = view.getContext('2d');
+let ready = false;
+const recipes = () => [...FL.RECIPES, ...mine];
+const current = () => recipes().find(r => r.id === selected);
+
+let noteTimer;
+function note(text, ms = 3500) { $('note').textContent = text; $('note').classList.remove('off'); clearTimeout(noteTimer); if (ms) noteTimer = setTimeout(() => $('note').classList.add('off'), ms); }
+
+// ---- Drawing ----
+let queued = false;
+function redraw() { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; paint(); }); } }
+function paint() {
+  if (!ready || !src) return;
+  const out = gpu.render(src, comparing ? FL.RECIPES[0].look : look, sliding ? 17 : 33);
+  if (view.width !== src.w || view.height !== src.h) { view.width = src.w; view.height = src.h; }
+  ctx.drawImage(out, 0, 0);
+}
+function resized(image, w, h) { const c = el('canvas', {width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h))}), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(image, 0, 0, c.width, c.height); return c; }
+function layout() {
+  if (!full || !ready) return;
+  const box = $('stage').getBoundingClientRect(), s = Math.min(box.width / full.width, box.height / full.height), w = full.width * s, h = full.height * s;
+  if (w < 2 || h < 2) return;
+  view.style.width = w + 'px'; view.style.height = h + 'px';
+  fitW = w; fitH = h; move();
+  // Zoomed in, draw more pixels so detail and grain are real rather than stretched.
+  const long = Math.max(w, h), want = Math.min(devicePixelRatio || 1, 3) * long, d = Math.min(zoom > 1.05 ? Math.max(want, Math.min(want * zoom, 3000)) : Math.min(want, 2000), Math.max(full.width, full.height, 800)) / long;
+  if (src && src.of === full && Math.abs(src.w / (w * d) - 1) < .02) return;
+  // Halve in steps, which keeps fine detail clean.
+  let c = full; while (c.width > w * d * 2) c = resized(c, c.width / 2, c.height / 2);
+  previewCanvas = resized(c, w * d, h * d);
+  if (src) src.free(); src = gpu.source(previewCanvas); src.of = full; paint();
+}
+let thumbJob = 0; const thumbs = new Map();
+async function drawThumbs() {
+  const job = ++thumbJob;
+  for (const node of [...document.querySelectorAll('.strip canvas')]) {
+    const r = recipes().find(r => r.id === node.dataset.id); if (!r) continue;
+    const key = r.id + (r.custom ? JSON.stringify(r.look) : ''), fresh = !thumbs.has(key);
+    if (job !== thumbJob || (fresh && (!thumbSrc || !ready))) return;
+    if (fresh) {
+      const out = gpu.render(thumbSrc, r.look, 17), m = Math.min(out.width, out.height), c = el('canvas', {width: 168, height: 168});
+      c.getContext('2d').drawImage(out, (out.width - m) / 2, (out.height - m) / 2, m, m, 0, 0, 168, 168); thumbs.set(key, c);
+    }
+    node.getContext('2d').drawImage(thumbs.get(key), 0, 0);
+    if (fresh) await new Promise(requestAnimationFrame);
+  }
+}
+
+// ---- Photo ----
+async function open(blob) {
+  const url = URL.createObjectURL(blob), img = new Image();
+  try {
+    note('Opening photo…', 0);
+    img.src = url; await img.decode();
+    const s = Math.min(1, gpu.maxEdge() / Math.max(img.naturalWidth, img.naturalHeight));
+    full = resized(img, img.naturalWidth * s, img.naturalHeight * s);
+    exif = FL.exifOf(await blob.arrayBuffer());
+    let c = full; while (c.width > 700) c = resized(c, c.width / 2, c.height / 2);
+    const t = 260 / Math.min(c.width, c.height), small = resized(c, c.width * t, c.height * t);
+    if (thumbSrc) thumbSrc.free(); thumbSrc = gpu.source(small); thumbSrc.canvas = small; thumbs.clear(); zoomTo(1);
+    $('mood').getContext('2d').drawImage(small, 0, 0, 48, 48);
+    showTabs(); layout(); drawThumbs(); refresh();
+    note('Pinch to zoom. Hold to see the original.', 4000);
+  } catch (e) { console.error(e); note('That photo couldn\u2019t be opened. Try another one.', 6000); }
+  finally { URL.revokeObjectURL(url); }
+}
+$('file').onchange = $('first').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) open(f); };
+document.ondragover = e => e.preventDefault();
+document.ondrop = e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f && f.type.startsWith('image/')) open(f); };
+
+// ---- Saving ----
+let output = null, downloads = null;
+const use = name => window.claude?.use ? window.claude.use(name).catch(() => null) : Promise.resolve(null);
+use('downloads').then(d => downloads = d);
+const jpeg = canvas => new Promise((yes, no) => canvas.toBlob(b => b ? yes(b) : no(Error('no image')), 'image/jpeg', .94));
+$('save').onclick = async () => {
+  if (busy || !full) return;
+  busy = true; $('save').disabled = true; $('save').textContent = 'Saving'; await new Promise(r => setTimeout(r, 30));
+  let photo;
+  try {
+    let image = full, blob;
+    for (let i = 0; !blob; i++) {
+      try { photo = gpu.source(image); gpu.render(photo, look, 64); blob = await jpeg(gpu.canvas); }
+      // Older phones may refuse the largest size, so step down.
+      catch (e) { if (i > 2) throw e; image = resized(full, image.width * .7, image.height * .7); }
+      finally { photo?.free(); photo = null; }
+    }
+    const name = 'FilmLab ' + (current()?.name || 'edit') + '.jpg';
+    output = new File([await FL.withExif(blob, exif)], name.replace(/[^\w .-]/g, ''), {type: 'image/jpeg'});
+    if ($('result').src) URL.revokeObjectURL($('result').src);
+    $('result').src = URL.createObjectURL(output);
+    $('doneText').textContent = 'Tap Save to iPhone, then Save Image. Or touch and hold the photo and choose Save to Photos.';
+    // The phone can refuse if preparing the photo took too long after the tap. Then ask for one more tap.
+    try { await handOver(); } catch (e) { if (!stopped(e)) $('done').showModal(); }
+  } catch (e) { console.error(e); note('The photo couldn\u2019t be saved. Try again, or use a smaller photo.', 7000); }
+  finally { busy = false; $('save').disabled = false; $('save').textContent = 'Save'; redraw(); }
+};
+async function handOver() {
+  if (downloads) await downloads.save({filename: output.name, data: output});
+  else if (navigator.canShare?.({files: [output]})) await navigator.share({files: [output]});
+  else el('a', {href: $('result').src, download: output.name}).click();
+}
+const stopped = e => e?.name === 'AbortError' || e?.code === 'declined';
+$('share').onclick = () => handOver().then(() => $('done').close(), e => { if (!stopped(e)) $('doneText').textContent = 'That didn\u2019t work here. Touch and hold the photo below, then choose Save to Photos.'; });
+$('close').onclick = () => $('done').close();
+
+// ---- Your recipes: kept with your Claude account when possible, otherwise on this device ----
+const KEY = 'filmlab-recipes';
+let shelf = null, stored = [], local = [];
+try { local = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
+const clean = r => ({id: String(r.id), name: String(r.name || 'My Recipe'), made: +r.made || 0, look: FL.look(r.look), custom: true});
+function keepLocal() { try { localStorage.setItem(KEY, JSON.stringify(local)); } catch {} }
+function merge() { const ids = new Set(local.map(r => r.id)); mine = [...stored.filter(r => !ids.has(r.id)), ...local].map(clean).sort((a, b) => a.made - b.made); if (!current()) selected = 'original'; if (tab === 'Recipes') showPanel(); refresh(); }
+const pack = r => ({name: r.name, made: r.made, look: {...r.look}});
+async function push(r) { if (!shelf) return; try { await shelf.doc(r.id).set(pack(r)); if (local.some(x => x === r)) { local = local.filter(x => x !== r); if (!stored.some(x => x.id === r.id)) stored.push(r); else stored = stored.map(x => x.id === r.id ? r : x); keepLocal(); merge(); } } catch (e) { console.error(e); } }
+function put(r) { local = [...local.filter(x => x.id !== r.id), r]; keepLocal(); merge(); push(r); }
+async function remove(id) {
+  if (shelf && stored.some(r => r.id === id)) { try { await shelf.doc(id).delete(); } catch (e) { console.error(e); note('The recipe couldn\u2019t be deleted. Try again.'); return; } }
+  local = local.filter(r => r.id !== id); stored = stored.filter(r => r.id !== id); keepLocal(); merge();
+}
+(async () => {
+  const [db, user] = await Promise.all([use('db'), use('user')]); if (!db || !user) return;
+  try {
+    const id = await user.id(); if (!id) return;
+    shelf = db.collection('data/users/' + id);
+    shelf.onSnapshot(s => { stored = s.docs.map(d => ({id: d.id, ...d.data()})); merge(); }, e => console.error(e));
+    for (const r of [...local]) await push(r);
+  } catch (e) { console.error(e); shelf = null; }
+})();
+merge();
+
+// ---- Controls ----
+function select(r) { selected = r.id; look = {...r.look}; refresh(); redraw(); }
+function refresh() {
+  const r = current(), changed = r && !same(r.look, look);
+  $('title').textContent = !full ? 'FilmLab' : r ? r.name : 'Custom'; $('revert').hidden = !changed || !full;
+  for (const b of document.querySelectorAll('.strip [data-id]')) if (b.tagName === 'BUTTON') b.setAttribute('aria-pressed', b.dataset.id === selected);
+  window.claude?.hot?.snapshot?.(() => ({look, selected, tab, cat}));
+}
+$('revert').onclick = () => { look = {...current().look}; showPanel(); refresh(); redraw(); };
+function change(k, v) { look[k] = v; refresh(); redraw(); }
+
+function control(c) {
+  if (c.card) { const r = current(), d = el('p', {className: 'card'}); if (r?.card) d.append(el('b', {textContent: r.name}), ' by ' + r.by + '. Camera settings: ' + r.card + '.'); else d.textContent = r?.custom ? 'One of your own recipes.' : 'No recipe applied.'; return d; }
+  if (c.save) return el('button', {className: 'pill', textContent: 'Save as my recipe', onclick: ask});
+  if (c.tip) return el('p', {className: 'tip', textContent: c.tip});
+  const row = el('div', {className: 'row'}), id = 'set-' + c.k; row.append(el('label', {htmlFor: id, textContent: c.name}));
+  if (c.pick) { const s = el('select', {id}); for (const [v, t] of c.pick) s.append(el('option', {value: v, textContent: t})); s.value = look[c.k]; s.onchange = () => { if (look.strength === 0) { look.strength = 100; change(c.k, s.value); showPanel(); } else change(c.k, s.value); }; row.append(s); return row; }
+  if (c.seg) { const g = el('div', {className: 'seg', id, role: 'group', ariaLabel: c.name}); for (const [v, t] of c.seg) { const b = el('button', {textContent: t, onclick: () => { wake(); change(c.k, v); [...g.children].forEach(x => x.setAttribute('aria-pressed', x === b)); }}); b.setAttribute('aria-pressed', look[c.k] === v); g.append(b); } row.append(g); return row; }
+  const step = c.step || 1, zero = c.zero ?? 0, s = el('input', {type: 'range', id, min: c.min, max: c.max, step}), val = el('button', {className: 'val'});
+  val.setAttribute('aria-label', 'Reset ' + c.name);
+  const show = () => { const v = look[c.k]; val.textContent = (v > 0 && c.min < 0 ? '+' : '') + v.toFixed(step < 1 ? 1 : 0); val.classList.toggle('on', v !== zero); s.style.setProperty('--p', (v - c.min) / (c.max - c.min) * 100 + '%'); };
+  s.value = look[c.k]; show();
+  s.oninput = () => { sliding = true; wake(c.k); change(c.k, +s.value); show(); };
+  s.onchange = () => { sliding = false; redraw(); };
+  val.onclick = () => { s.value = zero; change(c.k, zero); show(); };
+  row.append(s, val); return row;
+}
+// Original has strength 0. Turn it on when someone starts adjusting from there, keeping colours neutral.
+function wake(k) { if (look.strength === 0 && k !== 'strength') look.strength = 100; }
+
+function showPanel(fromStart) {
+  const p = $('panel'), keep = p.querySelector('.strip')?.scrollLeft || 0; p.replaceChildren(); p.scrollTop = 0;
+  if (tab !== 'Recipes') { p.append(el('div', {className: 'rows'}, ...TABS[tab].map(control))); return; }
+  const groups = ['Popular', 'Kodak', 'Fujifilm', 'Cinema', 'Vintage', 'Everyday', 'B&W', ...(mine.length ? ['Mine'] : [])]; if (!groups.includes(cat)) cat = 'Popular';
+  const cats = el('div', {className: 'cats'}); let at;
+  for (const g of groups) { const b = el('button', {textContent: g, onclick: () => { cat = g; showPanel(true); refresh(); }}); b.setAttribute('aria-pressed', g === cat); if (g === cat) at = b; cats.append(b); }
+  const strip = el('div', {className: 'strip'});
+  for (const r of recipes().filter(r => r.id === 'original' || (cat === 'Mine' ? r.custom : cat === 'Popular' ? r.popular : r.cat === cat))) {
+    const c = el('canvas', {width: 168, height: 168}); c.dataset.id = r.id;
+    const b = el('button', {onclick: () => { if (r.custom && r.id === selected) manage(r); else { select(r); b.scrollIntoView({behavior: 'smooth', inline: 'nearest', block: 'nearest'}); if (r.custom) note('Tap it again to update or delete it'); } }}, c, el('span', {textContent: r.custom ? r.name : r.name.replace(/^(Kodak|Fujicolor|Ilford) (?=.*\d|Vericolor)/, '')}));
+    b.setAttribute('aria-label', r.name);
+    b.dataset.id = r.id; b.setAttribute('aria-pressed', r.id === selected); strip.append(b);
+  }
+  p.append(cats, strip); strip.scrollLeft = fromStart ? 0 : keep; cats.scrollLeft = at.offsetLeft - cats.clientWidth / 2 + at.offsetWidth / 2; drawThumbs();
+}
+function go(t) { tab = t; showTabs(); showPanel(); refresh(); }
+function showTabs() {
+  const open = !!full, more = tab !== 'Recipes';
+  for (const [id, on] of [['photos', open], ['save', open], ['view', open], ['add', !open], ['send', !open], ['panel', open], ['more', open], ['tabs', open && more]]) $(id).hidden = !on;
+  $('more').setAttribute('aria-pressed', more);
+  $('tabs').replaceChildren(...Object.keys(TABS).slice(1).map(t => { const b = el('button', {textContent: t, onclick: () => go(t)}); b.setAttribute('aria-pressed', t === tab); return b; }), el('button', {className: 'end', textContent: 'Done', onclick: () => go('Recipes')}));
+}
+$('more').onclick = () => go(tab === 'Recipes' ? 'Film' : 'Recipes');
+
+function ask() { $('recipeName').value = ''; $('ask').returnValue = ''; $('ask').showModal(); }
+$('ask').onclose = () => { if ($('ask').returnValue !== 'ok') return; const r = {id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: $('recipeName').value.trim() || 'My Recipe', made: Date.now(), look: {...look}}; selected = r.id; put(r); cat = 'Mine'; go('Recipes'); note('Saved under Mine'); requestAnimationFrame(() => document.querySelector('.strip')?.scrollTo({left: 9999})); };
+let managing = null;
+function manage(r) { managing = r; $('manageTitle').textContent = r.name; $('manageUpdate').disabled = same(r.look, look); $('manage').returnValue = ''; $('manage').showModal(); }
+$('manage').onclose = () => { const v = $('manage').returnValue; if (v === 'update') { put({id: managing.id, name: managing.name, made: managing.made, look: {...look}}); note('Recipe updated'); } if (v === 'delete') remove(managing.id); };
+
+// ---- Zoom, pan, and hold to compare ----
+var zoom = 1, panX = 0, panY = 0, fitW = 0, fitH = 0, sharpen;
+const fingers = new Map(); let grip = null, holdTimer, tapped = null, moved = false;
+const compare = on => { if (comparing !== on) { comparing = on; if (on) $('title').textContent = 'Original'; else refresh(); redraw(); } };
+function move() {
+  const box = $('stage'), mx = Math.max(0, (fitW * zoom - box.clientWidth) / 2), my = Math.max(0, (fitH * zoom - box.clientHeight) / 2);
+  panX = Math.min(mx, Math.max(-mx, panX)); panY = Math.min(my, Math.max(-my, panY));
+  view.style.transform = `translate(-50%,-50%) translate(${panX}px,${panY}px) scale(${zoom})`;
+  $('fit').hidden = zoom < 1.05; $('fit').textContent = zoom.toFixed(1) + '\u00d7';
+}
+// Keeps the point under the fingers in place. x and y are measured from the middle of the stage.
+function zoomTo(z, x = 0, y = 0, smooth) {
+  z = Math.min(8, Math.max(1, z)); const k = z / zoom; panX = x - (x - panX) * k; panY = y - (y - panY) * k; zoom = z;
+  view.style.transition = smooth ? 'transform .25s' : 'none'; move(); clearTimeout(sharpen); sharpen = setTimeout(layout, smooth ? 320 : 180);
+}
+const middle = e => { const r = $('stage').getBoundingClientRect(); return [e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2]; };
+const hold = () => { const v = [...fingers.values()], n = v.length; return {n, x: v.reduce((s, f) => s + f[0], 0) / n, y: v.reduce((s, f) => s + f[1], 0) / n, gap: n > 1 ? Math.hypot(v[0][0] - v[1][0], v[0][1] - v[1][1]) : 0}; };
+$('stage').onpointerdown = e => {
+  if (!full || e.target === $('fit')) return;
+  fingers.set(e.pointerId, middle(e)); try { $('stage').setPointerCapture(e.pointerId); } catch {}
+  clearTimeout(holdTimer); if (fingers.size === 1) { moved = false; holdTimer = setTimeout(() => compare(true), 220); } else { moved = true; compare(false); }
+  grip = hold();
+};
+$('stage').onpointermove = e => {
+  if (!fingers.has(e.pointerId)) return;
+  fingers.set(e.pointerId, middle(e)); const now = hold();
+  if (!moved && Math.hypot(now.x - grip.x, now.y - grip.y) < 8) return;
+  if (!moved) { moved = true; clearTimeout(holdTimer); if (comparing) return; }
+  if (comparing) return;
+  panX += now.x - grip.x; panY += now.y - grip.y;
+  if (now.gap && grip.gap) zoomTo(zoom * now.gap / grip.gap, now.x, now.y); else { view.style.transition = 'none'; move(); }
+  grip = now;
+};
+$('stage').onpointerup = $('stage').onpointercancel = e => {
+  if (!fingers.delete(e.pointerId)) return;
+  clearTimeout(holdTimer); const was = comparing; compare(false);
+  if (fingers.size) { grip = hold(); return; }
+  if (moved || was || e.type === 'pointercancel') { tapped = null; return; }
+  const [x, y] = middle(e), t = performance.now();
+  if (tapped && t - tapped.t < 320 && Math.hypot(x - tapped.x, y - tapped.y) < 36) { tapped = null; zoomTo(zoom > 1.05 ? 1 : 2.5, x, y, true); } else tapped = {x, y, t};
+};
+$('stage').addEventListener('wheel', e => { if (!full) return; e.preventDefault(); zoomTo(zoom * Math.exp(-e.deltaY * .0025), ...middle(e)); }, {passive: false});
+$('fit').onclick = () => zoomTo(1, 0, 0, true);
+$('stage').oncontextmenu = e => e.preventDefault();
+
+// iPhones can drop graphics memory in the background. Rebuild it on return.
+gpu.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); ready = false; });
+gpu.canvas.addEventListener('webglcontextrestored', () => { ready = gpu.init(); src = null; if (thumbSrc) thumbSrc = Object.assign(gpu.source(thumbSrc.canvas), {canvas: thumbSrc.canvas}); layout(); drawThumbs(); });
+let fit; const watch = new ResizeObserver(() => { clearTimeout(fit); fit = setTimeout(layout, 60); });
+
+function start(saved) {
+  if (saved?.look) { look = FL.look(saved.look); selected = saved.selected || 'original'; tab = saved.tab in TABS ? saved.tab : 'Recipes'; cat = saved.cat || 'Popular'; }
+  showTabs(); showPanel(); refresh();
+  try { ready = gpu.init(); } catch (e) { console.error(e); }
+  if (!ready) { note('This browser can\u2019t run the photo engine. Update iOS and try again.', 0); $('save').disabled = true; return; }
+  const g = $('mood').getContext('2d'), sky = g.createLinearGradient(0, 0, 48, 48); [['#1d5c63', 0], ['#c9863f', .5], ['#8f2f24', 1]].forEach(([c, at]) => sky.addColorStop(at, c)); g.fillStyle = sky; g.fillRect(0, 0, 48, 48);
+  watch.observe($('stage'));
+}
+const hot = window.claude?.hot; hot?.ready ? hot.ready(start) : start(hot?.data);
+navigator.serviceWorker?.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
