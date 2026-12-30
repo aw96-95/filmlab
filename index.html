@@ -3,115 +3,114 @@
 <head>
 <meta charset="utf-8">
 <title>FilmLab photo editor</title>
-<meta name="claude:search" content="A phone photo editor that gives pictures a film look. Add a photo, tap one of about 120 published Fujifilm camera recipes such as Kodachrome 64 or Portra 400, and save the result. Pinch to zoom in on the photo. Grain, glow, light and colour sliders sit behind a settings button. Dark full-screen page with glass controls. Also called a film simulation app, film filter app or grain editor.">
+<meta name="claude:search" content="A phone photo editor that gives pictures a film look. Choose a photo, tap one of about 120 published Fujifilm camera recipes such as Kodachrome 64 or Portra 400, adjust it in a bottom sheet, and save. Clean, with light and dark modes. Also called a film filter app or film simulation editor.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" id="bar" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="FilmLab">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
+<script>try{document.documentElement.dataset.mode=localStorage.getItem('filmlab-mode')||document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch{}</script>
 <style>
-:root{--ink:#fff;--dim:rgba(255,255,255,.72);--pick:#ffd60a}
+:root{color-scheme:light;--bg:#fff;--ink:#111;--dim:#6b6b70;--sheet:#f3f3f2;--fill:#e4e4e3;--knob:#fff;--shade:0 -1px 0 #0000000f}
+:root[data-mode=dark]{color-scheme:dark;--bg:#0b0b0c;--ink:#f4f4f4;--dim:#9a9aa0;--sheet:#1b1b1d;--fill:#333336;--knob:#fff;--shade:0 -1px 0 #ffffff12}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;color-scheme:dark;background:#0b0b0d;color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;transition:background-color .25s ease}
 button,select,input{font:inherit;color:inherit}
 button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
 button:disabled{opacity:.45;cursor:default}
-:focus-visible{outline:2px solid var(--pick);outline-offset:2px}
-#mood{position:fixed;inset:-12%;width:124%;height:124%;object-fit:cover;filter:blur(38px) saturate(1.5) brightness(.5);pointer-events:none}
-main{position:relative;height:100%;max-width:720px;margin:auto;display:flex;flex-direction:column;gap:6px;padding:max(6px,env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-right,0px)) max(6px,calc(env(safe-area-inset-bottom,0px) - 12px)) max(8px,env(safe-area-inset-left,0px))}
-header,#panel,#tabs{position:relative;z-index:1}
-.glass{background:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,.08) 45%,rgba(255,255,255,.13));-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.42),inset 0 0 0 .5px rgba(255,255,255,.24),inset 0 -1px 1px rgba(255,255,255,.1),0 8px 28px rgba(0,0,0,.28)}
-header{min-height:36px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
-.pill{min-height:44px;padding:0 18px;border-radius:22px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;position:relative;transition:transform .15s}
-.pill:active{transform:scale(.96)}
-.pill input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer;font-size:16px}
-.pill:focus-within{outline:2px solid var(--pick);outline-offset:2px}
-.main{background:var(--pick);color:#17140a}
-header .title{grid-column:2;grid-row:1;display:flex;align-items:center;gap:2px}header .end{grid-column:3;display:flex;gap:6px;justify-content:flex-end}
-header .pill{min-height:36px;padding:0 14px;font-size:15px;border-radius:18px}header .icon{width:36px;padding:0}
-header .pill::after{content:"";position:absolute;inset:-5px -3px}header .icon[aria-pressed=true]{color:var(--pick)}#photos{justify-self:start}
-h1{margin:0;font-size:15px;line-height:1.2;font-weight:600;text-align:center;overflow-wrap:anywhere}
-#revert{flex:none;color:var(--pick);width:36px;height:44px;margin-block:-4px;display:grid;place-items:center}
-#stage{flex:1;position:relative;margin-inline:-8px;touch-action:none;min-height:80px;-webkit-touch-callout:none}
-#view{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:4px;box-shadow:0 8px 36px rgba(0,0,0,.4);-webkit-touch-callout:none;will-change:transform}
-#fit{position:absolute;right:14px;top:6px;z-index:1;min-width:52px;min-height:36px;border-radius:18px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
-#note{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);padding:7px 14px;border-radius:18px;font-size:14px;white-space:nowrap;pointer-events:none;transition:opacity .3s}
-#note.off{opacity:0}
-#panel{border-radius:22px;height:138px;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}
-#panel::-webkit-scrollbar,.strip::-webkit-scrollbar,.cats::-webkit-scrollbar{display:none}
-.cats{display:flex;overflow-x:auto;scrollbar-width:none;padding:0 6px;height:36px}
-.cats button{flex:none;padding:0 9px;font-size:13px;color:var(--dim)}
-.cats [aria-pressed=true]{color:#fff;font-weight:600;box-shadow:inset 0 -2px 0 -0px var(--pick)}
-.strip{display:flex;gap:0;overflow-x:auto;scrollbar-width:none;padding:6px 8px 0;height:102px;align-items:flex-start;scroll-padding:8px}
-.strip button{flex:none;width:76px;font-size:12px;line-height:14px;text-align:center;color:var(--dim)}
-.strip canvas{display:block;width:56px;height:56px;border-radius:13px;margin:0 auto 5px;background:rgba(255,255,255,.1)}
-.strip span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;max-height:28px;overflow:hidden;overflow-wrap:anywhere}
-.strip [aria-pressed=true]{color:#fff}
-.strip [aria-pressed=true] canvas{box-shadow:0 0 0 2px #fff}
-.rows{padding:6px 14px}
-.row{display:grid;grid-template-columns:86px 1fr 40px;align-items:center;gap:8px;min-height:42px;font-size:14px}
-.row output,.row .val{text-align:right;font-variant-numeric:tabular-nums;min-height:42px;color:var(--dim)}
-.row .val.on{color:var(--pick)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+/* Button sizes: 36 for the top bar, 50 for the one main action on a screen. Every tap area is at least 44. */
+.btn{height:50px;padding:0 24px;border-radius:25px;font-size:17px;font-weight:600;background:var(--ink);color:var(--bg);display:inline-flex;align-items:center;justify-content:center;position:relative;cursor:pointer;transition:transform 160ms cubic-bezier(.23,1,.32,1)}
+.btn:active,#strip button:active .th,.icon:active{transform:scale(.96)}
+.btn input,.icon input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:16px}
+.btn:focus-within,.icon:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.btn.small{height:36px;padding:0 16px;border-radius:18px;font-size:15px}.btn.small::after,.icon::after{content:"";position:absolute;inset:-4px}
+.btn.soft{background:var(--fill);color:var(--ink)}
+.icon{width:36px;height:36px;display:grid;place-items:center;position:relative;border-radius:18px;background:var(--fill);cursor:pointer;transition:transform 160ms ease}
+main{position:relative;height:100%;max-width:720px;margin:auto;display:flex;flex-direction:column;overflow:hidden;--pb:max(10px,env(safe-area-inset-bottom,0px));padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) var(--pb) env(safe-area-inset-left,0px)}
+header{flex:none;height:52px;padding:0 16px;display:flex;align-items:center;gap:10px;position:relative;z-index:1}
+#save{min-width:64px;margin-left:auto}
+#stage{flex:1;position:relative;touch-action:none;min-height:60px;margin:0 16px;-webkit-touch-callout:none}
+#view{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:4px;-webkit-touch-callout:none;will-change:transform}
+#fit,#note{background:#111c;color:#fff;border-radius:16px;font-size:13px;font-weight:600;z-index:1;position:absolute}
+#fit{right:8px;top:8px;min-width:48px;height:32px;font-variant-numeric:tabular-nums}#fit::after{content:"";position:absolute;inset:-6px}
+#note{left:50%;bottom:12px;transform:translateX(-50%);padding:7px 14px;white-space:nowrap;pointer-events:none;transition:opacity .2s}#note.off{opacity:0}
+#panel{flex:none;position:relative;z-index:1}
+#cats,#strip{display:flex;overflow-x:auto;scrollbar-width:none;position:relative}#cats::-webkit-scrollbar,#strip::-webkit-scrollbar,#rows::-webkit-scrollbar{display:none}
+#cats{margin-top:6px;padding:0 8px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 24px),#0000);mask:linear-gradient(90deg,#000 calc(100% - 24px),#0000)}
+#cats button{flex:none;height:44px;padding:0 8px;color:var(--dim);font-weight:500}#cats button:last-child{margin-right:20px}
+#cats [aria-pressed=true]{color:var(--ink);font-weight:600}
+#strip{gap:8px;padding:5px 16px 4px;align-items:flex-start}
+#strip button{flex:none;width:74px;font-size:12px;line-height:14px;color:var(--dim)}
+#strip .th{display:block;position:relative;transition:transform 160ms ease}
+#strip canvas{display:block;width:74px;height:80px;border-radius:8px;background:var(--fill)}
+#strip span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;margin-top:7px;height:28px;overflow:hidden;overflow-wrap:anywhere}
+#strip [aria-pressed=true]{color:var(--ink);font-weight:600}#strip [aria-pressed=true] .tune{opacity:1}
+.tune{position:absolute;inset:0;display:grid;place-items:center;border-radius:8px;background:#3a3a3ca6;color:#fff;opacity:0}
+#sheet{position:absolute;left:0;right:0;bottom:0;z-index:2;background:var(--sheet);border-radius:22px 22px 0 0;box-shadow:var(--shade);padding:0 16px;min-height:178px;display:flex;flex-direction:column}
+#sheet::after{content:"";position:absolute;left:0;right:0;top:100%;height:40px;background:inherit}
+#grab{flex:none;height:36px;touch-action:none;position:relative;cursor:grab;margin:0 -16px}#grab::before{content:"";position:absolute;top:8px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--dim);opacity:.45}
+#close1{position:absolute;right:6px;top:0;width:44px;height:44px;display:grid;place-items:center;color:var(--dim);z-index:1}
+#rows{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;flex:1;padding-bottom:20px;-webkit-mask:linear-gradient(#000 calc(100% - 26px),#0000);mask:linear-gradient(#000 calc(100% - 26px),#0000)}
+#rows h3{margin:16px 0 2px;font-size:13px;font-weight:600;color:var(--dim)}
+.row{display:grid;grid-template-columns:76px 1fr 40px;align-items:center;gap:8px;min-height:44px}
+.row .val{height:44px;text-align:right;font-variant-numeric:tabular-nums;color:var(--dim)}
 .row>select,.seg{grid-column:2/4}
-select{width:100%;min-height:36px;font-size:16px;border:0;border-radius:14px;padding:0 12px;background:rgba(0,0,0,.28)}
-.seg{display:flex;background:rgba(0,0,0,.28);border-radius:14px;padding:3px}
-.seg button{flex:1;min-height:32px;border-radius:11px;font-size:14px}
-.seg [aria-pressed=true]{background:rgba(255,255,255,.26);font-weight:600}
-.tip{font-size:13px;color:var(--dim);margin:4px 0 8px}
-input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:42px;margin:0;background:none;cursor:pointer;touch-action:pan-y}
-input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,#fff var(--p),rgba(255,255,255,.25) var(--p))}
-input[type=range]::-moz-range-track{height:5px;border-radius:3px;background:linear-gradient(90deg,#fff var(--p),rgba(255,255,255,.25) var(--p))}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:20px;border-radius:10px;margin-top:-8px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
-input[type=range]::-moz-range-thumb{width:34px;height:24px;border:0;border-radius:12px;background:#fff}
-#send{position:absolute;bottom:8px;left:0;right:0;display:flex;justify-content:center;--claude-color:#fff;--claude-radius:18px}
-#add{position:absolute;inset:0;margin:auto;width:min(300px,100%);height:min(340px,100%);border-radius:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-size:22px;font-weight:600;cursor:pointer;text-align:center;touch-action:manipulation}
-#add:active{transform:scale(.98)}#add:focus-within{outline:2px solid var(--pick);outline-offset:4px}
-#add img{width:104px;height:104px;border-radius:24px}
-#add small{font-size:15px;font-weight:400;color:var(--dim);max-width:220px}
-#add input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
-.card{font-size:13px;color:var(--dim);margin:8px 0 10px;-webkit-user-select:text;user-select:text}.card b{color:#fff}
-.rows .pill{width:100%;min-height:36px;font-size:14px;background:rgba(0,0,0,.28);margin:4px 0 10px}
-nav .end{color:var(--pick);font-weight:600}
-nav{display:flex;border-radius:22px;padding:3px}
-nav button{flex:1;min-height:38px;border-radius:19px;font-size:14px}
-nav [aria-pressed=true]{background:rgba(255,255,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.35);font-weight:600}
-dialog{border:0;border-radius:32px;color:#fff;padding:22px;width:min(400px,calc(100vw - 32px));max-height:calc(100% - 32px);background:rgba(44,44,48,.9);overflow:auto}
-dialog::backdrop{background:rgba(0,0,0,.5)}
-dialog h2{margin:0 0 6px;font-size:20px;line-height:1.2}
-dialog p{margin:0 0 14px;color:var(--dim);font-size:15px}
-dialog img{display:block;max-width:100%;max-height:44vh;margin:0 auto 14px;border-radius:14px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
-dialog input{width:100%;min-height:46px;border:0;border-radius:14px;padding:0 14px;background:rgba(0,0,0,.35);margin-bottom:14px;-webkit-user-select:text;user-select:text}
-.acts{display:grid;gap:8px}.acts .pill{background:rgba(255,255,255,.14)}.acts .main{background:var(--pick)}.acts .bad{color:#ff8a80}
-@media(max-width:350px){nav button{font-size:13px}.row{grid-template-columns:78px 1fr 36px}}
+select{width:100%;height:36px;font-size:16px;border:0;border-radius:10px;padding:0 10px;background:var(--fill)}
+.seg{display:flex;background:var(--fill);border-radius:10px;padding:2px}.seg button{flex:1;height:32px;border-radius:8px;font-size:14px;position:relative}.seg button::after{content:"";position:absolute;inset:-6px 0}
+.seg [aria-pressed=true]{background:var(--ink);color:var(--sheet);font-weight:600}
+.tip{font-size:13px;color:var(--dim);margin:4px 0 10px;-webkit-user-select:text;user-select:text}.tip b{color:var(--ink)}
+.pair{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin:10px 0 8px}.pair .btn{height:44px;font-size:15px;padding:0 8px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer;touch-action:pan-y;outline-offset:-6px}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--ink) var(--p),var(--fill) var(--p))}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--ink) var(--p),var(--fill) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;margin-top:-10px;background:var(--knob);box-shadow:0 0 0 .5px #0003,0 2px 6px #0004}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:var(--knob);box-shadow:0 0 0 .5px #0003,0 2px 6px #0004}
+#start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.fan{position:relative;width:230px;height:186px;margin-bottom:28px}.print{position:absolute;left:62px;top:10px;width:108px;height:144px;border-radius:8px;box-shadow:0 0 0 3px var(--bg)}
+.p1{transform:rotate(-11deg) translate(-52px,6px)}.p3{transform:rotate(11deg) translate(52px,6px)}
+#start h1{margin:0 0 6px;font-size:26px;line-height:1.15;letter-spacing:-.02em;font-weight:650}#start p{margin:0 0 24px;color:var(--dim);font-size:16px}
+#send{margin-top:18px;min-height:0;--claude-radius:18px}
+dialog{border:0;border-radius:24px;color:#111;color:var(--ink);padding:22px;width:min(380px,calc(100vw - 32px));max-height:calc(100% - 32px);background:var(--sheet);overflow:auto}
+dialog::backdrop{background:#0007}
+dialog h2{margin:0 0 6px;font-size:19px;line-height:1.2}dialog p{margin:0 0 14px;color:var(--dim)}
+dialog img{display:block;max-width:100%;max-height:44vh;margin:0 auto 14px;border-radius:8px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+dialog input{width:100%;height:46px;border:0;border-radius:12px;padding:0 14px;background:var(--fill);margin-bottom:14px;font-size:16px;-webkit-user-select:text;user-select:text}
+.acts{display:grid;gap:8px}.acts .bad{color:#d6322a}[data-mode=dark] .acts .bad{color:#ff8a80}
+@media(max-height:480px){#strip canvas{height:52px}#strip span{height:14px;-webkit-line-clamp:1}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-@media(prefers-reduced-transparency:reduce){.glass{background:#2b2b2f;-webkit-backdrop-filter:none;backdrop-filter:none}}
 </style>
 </head>
 <body>
-<canvas id="mood" width="48" height="48" aria-hidden="true"></canvas>
 <main>
   <header>
-    <label class="pill glass icon" id="photos" hidden><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="3"/><circle cx="7" cy="8" r="1.4"/><path d="m3 14.5 4.2-3.4 2.6 2 3.4-3.6 4 4"/></svg><input id="file" type="file" accept="image/*" aria-label="Choose another photo"></label>
-    <div class="title"><h1 id="title">FilmLab</h1><button id="revert" aria-label="Undo my changes to this recipe" hidden><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5 3.5 8.5 7 12M4 8.5h8a4 4 0 0 1 0 8H9"/></svg></button></div>
-    <div class="end"><button id="more" class="pill glass icon" aria-label="More settings" aria-pressed="false" hidden><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h7M14.5 6H17M3 14h2.5M10 14h7"/><circle cx="12.2" cy="6" r="2.1"/><circle cx="7.8" cy="14" r="2.1"/></svg></button><button id="save" class="pill main" hidden>Save</button></div>
+    <label class="icon" id="photos" hidden><svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="3"/><circle cx="7" cy="8" r="1.4"/><path d="m3 14.5 4.2-3.4 2.6 2 3.4-3.6 4 4"/></svg><input id="file" type="file" accept="image/*" aria-label="Choose another photo"></label>
+    <button class="icon" id="mode" aria-label="Switch to dark mode"><svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor"/></svg></button>
+    <button id="save" class="btn small soft" hidden>Save</button>
   </header>
   <div id="stage">
-    <div id="send"><claude-share></claude-share></div>
     <canvas id="view" role="img" aria-label="Your edited photo. Touch and hold to see the original." hidden></canvas>
-    <label id="add" class="glass"><img src="icon-180.png" alt="">Add a photo<small>Then tap a film recipe and save. That’s it.</small><input id="first" type="file" accept="image/*" aria-label="Add a photo"></label>
-    <button id="fit" class="glass" aria-label="Reset zoom" hidden>1×</button>
-    <div id="note" class="glass off" role="status"></div>
+    <div id="start"><div class="fan"><svg class="print p1" viewBox="0 0 90 120" aria-hidden="true"><path fill="#e8c9a0" d="M0 0h90v120H0z"/><circle cx="58" cy="44" r="15" fill="#f6efe0"/><path fill="#8a9a86" d="M0 78 24 56l20 18 18-14 28 24v36H0z"/><path fill="#4c5f57" d="M0 96c20-12 34-10 50-3s28 6 40-1v28H0z"/></svg><svg class="print p3" viewBox="0 0 90 120" aria-hidden="true"><path fill="#d6d6d3" d="M0 0h90v120H0z"/><circle cx="58" cy="44" r="15" fill="#fafafa"/><path fill="#8b8b88" d="M0 78 24 56l20 18 18-14 28 24v36H0z"/><path fill="#2c2c2c" d="M0 96c20-12 34-10 50-3s28 6 40-1v28H0z"/></svg><svg class="print p2" viewBox="0 0 90 120" aria-hidden="true"><path fill="#f0b45a" d="M0 0h90v120H0z"/><circle cx="58" cy="44" r="15" fill="#fff1cf"/><path fill="#c25b34" d="M0 78 24 56l20 18 18-14 28 24v36H0z"/><path fill="#3f2a2a" d="M0 96c20-12 34-10 50-3s28 6 40-1v28H0z"/></svg></div>
+      <h1>Give your photo a film look</h1><p>Tap a recipe, then save.</p>
+      <label class="btn">Choose a photo<input id="first" type="file" accept="image/*" aria-label="Choose a photo"></label><div id="send"><claude-share></claude-share></div></div>
+    <button id="fit" aria-label="Reset zoom" hidden>1×</button>
+    <div id="note" class="off" role="status"></div>
   </div>
-  <section id="panel" class="glass" aria-label="Recipes and settings" hidden></section>
-  <nav id="tabs" class="glass" aria-label="More settings" hidden></nav>
+  <section id="panel" aria-label="Recipes" hidden>
+    <div id="cats"></div>
+    <div id="strip"></div>
+  </section>
+  <section id="sheet" aria-label="Settings" hidden><div id="grab"><button id="close1" aria-label="Close settings"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 5.5 9 9M14.5 5.5l-9 9"/></svg></button></div><div id="rows"></div></section>
 </main>
-<dialog id="ask" aria-labelledby="askTitle"><form method="dialog"><h2 id="askTitle">Name this recipe</h2><input id="recipeName" maxlength="40" placeholder="My Recipe" aria-label="Recipe name" autocomplete="off"><div class="acts"><button class="pill main" value="ok">Save recipe</button><button class="pill" value="">Cancel</button></div></form></dialog>
-<dialog id="manage" aria-labelledby="manageTitle"><form method="dialog"><h2 id="manageTitle"></h2><p>This is one of your own recipes.</p><div class="acts"><button class="pill main" value="update" id="manageUpdate">Update with current settings</button><button class="pill bad" value="delete">Delete recipe</button><button class="pill" value="">Cancel</button></div></form></dialog>
-<dialog id="done" aria-labelledby="doneTitle"><h2 id="doneTitle">Your photo is ready</h2><p id="doneText"></p><img id="result" alt="Edited photo, full size"><div class="acts"><button class="pill main" id="share">Save to iPhone</button><button class="pill" id="close">Back to editing</button></div></dialog>
+<template id="tune"><i class="tune"><svg width="26" height="26" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h7M14.5 6H17M3 14h2.5M10 14h7"/><circle cx="12.2" cy="6" r="2.1"/><circle cx="7.8" cy="14" r="2.1"/></svg></i></template>
+<dialog id="ask" aria-labelledby="askTitle"><form method="dialog"><h2 id="askTitle">Name this recipe</h2><input id="recipeName" maxlength="40" placeholder="My Recipe" aria-label="Recipe name" autocomplete="off"><div class="acts"><button class="btn" value="ok">Save recipe</button><button class="btn soft" value="">Cancel</button></div></form></dialog>
+<dialog id="manage" aria-labelledby="manageTitle"><form method="dialog"><h2 id="manageTitle"></h2><p>This is one of your own recipes.</p><div class="acts"><button class="btn" value="update" id="manageUpdate">Update with current settings</button><button class="btn soft bad" value="delete">Delete recipe</button><button class="btn soft" value="">Cancel</button></div></form></dialog>
+<dialog id="done" aria-labelledby="doneTitle"><h2 id="doneTitle">Your photo is ready</h2><p id="doneText"></p><img id="result" alt="Edited photo, full size"><div class="acts"><button class="btn" id="share">Save to iPhone</button><button class="btn soft" id="close">Back to editing</button></div></dialog>
 <script>
 // Colour engine. Matches the tested Swift version in FilmLab/Core.
 const FL = (() => {
@@ -127,6 +126,7 @@ const FL = (() => {
   const film = (name, contrast, sat, more) => ({name, contrast, sat, fade: 0, hs: null, hh: null, hl: null, st: [0, 0], ht: [0, 0], mono: null, ...more});
   // Approximations tuned by eye. They are not Fujifilm's own colour tables.
   const FILMS = {
+    neutral: film('None', 0, 1),
     provia: film('Provia', .10, 1.06),
     velvia: film('Velvia', .24, 1.28, {hs: [1.05, .95, 1.05, 1.15, 1.08, 1.12, 1.12, 1.10], hl: [-.02, 0, 0, -.03, -.03, -.05, -.03, -.02]}),
     astia: film('Astia', .04, 1.08, {hs: [.96, .90, 1, 1.08, 1.05, 1.08, 1, 1], hl: [.01, .015, 0, 0, 0, 0, 0, 0]}),
@@ -286,7 +286,7 @@ const FL = (() => {
   const signed = n => n > 0 ? '+' + n : '' + n, LEVEL = ['Off', 'Weak', 'Strong'];
   const cardText = p => [FILMS[p.film].name, p.dr ? 'DR' + p.dr : 'DR-Auto', 'Highlight ' + signed(p.h), 'Shadow ' + signed(p.s), ...(FILMS[p.film].mono ? [] : ['Color ' + signed(p.c)]), 'Sharpness ' + signed(p.sh), 'Clarity ' + signed(p.cl),
     'Grain ' + LEVEL[p.grain] + (p.grain && p.size !== null ? p.size ? ' Large' : ' Small' : ''), 'Color Chrome ' + LEVEL[p.cc], 'FX Blue ' + LEVEL[p.fx], 'White balance ' + (typeof p.wb === 'number' ? p.wb + 'K' : p.wb) + ', Red ' + signed(p.r) + ', Blue ' + signed(p.b)].join(' \u00b7 ');
-  const RECIPES = [{id: 'original', name: 'Original', look: look({strength: 0})},
+  const RECIPES = [{id: 'original', name: 'Original', look: look({film: 'neutral', strength: 0})},
     ...PUBLISHED.map((p, i) => ({popular: i < 18, cat: p.cat, id: p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name: p.name, by: p.by, card: cardText(p), look: fromCamera(p)}))];
 
   // Returns grade(r, g, b, out). Values are gamma-encoded, 0 to 1: sRGB normally, Display P3 when p3 is set.
@@ -510,21 +510,21 @@ const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.crea
 const same = (a, b) => Object.keys(FL.DEFAULT).every(k => a[k] === b[k]);
 
 const EFFECT = [[0, 'Off'], [1, 'Weak'], [2, 'Strong']];
-const TABS = {
-  Recipes: null,
-  Film: [{k: 'film', name: 'Film', pick: Object.entries(FL.FILMS).map(([k, f]) => [k, f.name])}, {k: 'strength', name: 'Strength', min: 0, max: 100, zero: 100}, {save: 1}, {card: 1}],
-  Texture: [{k: 'grain', name: 'Grain', min: 0, max: 100}, {k: 'grainSize', name: 'Grain size', seg: [[0, 'Small'], [1, 'Large']]}, {k: 'filmTexture', name: 'Film glow', min: 0, max: 100}, {tip: 'On a Fujifilm camera, Weak grain is about 35 and Strong is about 70.'}],
-  Light: [{k: 'exposure', name: 'Exposure', min: -2, max: 2, step: .1}, {k: 'highlight', name: 'Highlight', min: -2, max: 4, step: .5}, {k: 'shadow', name: 'Shadow', min: -2, max: 4, step: .5}, {k: 'dynamicRange', name: 'Range', seg: [[100, 'DR100'], [200, 'DR200'], [400, 'DR400']]}, {tip: 'Shadow works as on a Fujifilm camera: higher is darker.'}],
-  Color: [{k: 'color', name: 'Color', min: -4, max: 4}, {k: 'warmth', name: 'Warmth', min: -100, max: 100}, {k: 'shiftRed', name: 'WB red', min: -9, max: 9}, {k: 'shiftBlue', name: 'WB blue', min: -9, max: 9}, {k: 'colorChrome', name: 'Chrome', seg: EFFECT}, {k: 'colorChromeBlue', name: 'FX Blue', seg: EFFECT}],
-  Detail: [{k: 'sharpness', name: 'Sharpness', min: -4, max: 4}, {k: 'clarity', name: 'Clarity', min: -5, max: 5}],
-};
+const MAIN = [{k: 'strength', name: 'Strength', min: 0, max: 100, zero: 100}, {k: 'grain', name: 'Grain', min: 0, max: 100}, {k: 'exposure', name: 'Light', min: -2, max: 2, step: .1}];
+const MORE = [
+  ['Colour', {k: 'warmth', name: 'Warmth', min: -100, max: 100}, {k: 'color', name: 'Colour', min: -4, max: 4}, {k: 'shiftRed', name: 'WB red', min: -9, max: 9}, {k: 'shiftBlue', name: 'WB blue', min: -9, max: 9}, {k: 'colorChrome', name: 'Chrome', seg: EFFECT}, {k: 'colorChromeBlue', name: 'FX Blue', seg: EFFECT}],
+  ['Light', {k: 'highlight', name: 'Highlight', min: -2, max: 4, step: .5}, {k: 'shadow', name: 'Shadow', min: -2, max: 4, step: .5}, {tip: 'As on a Fujifilm camera, a higher shadow number is darker.'}, {k: 'dynamicRange', name: 'Range', seg: [[100, 'DR100'], [200, 'DR200'], [400, 'DR400']]}],
+  ['Texture', {k: 'grainSize', name: 'Grain size', seg: [[0, 'Small'], [1, 'Large']]}, {k: 'filmTexture', name: 'Film glow', min: 0, max: 100}, {k: 'sharpness', name: 'Sharpness', min: -4, max: 4}, {k: 'clarity', name: 'Clarity', min: -5, max: 5}],
+  ['Film', {k: 'film', name: 'Film', pick: Object.entries(FL.FILMS).map(([k, f]) => [k, f.name])}, {acts: 1}, {card: 1}],
+];
 
-let look = {...FL.RECIPES[0].look}, selected = 'original', tab = 'Recipes', cat = 'Popular', mine = [];
+let look = {...FL.RECIPES[0].look}, selected = 'original', cat = 'Popular', mine = [];
 let full = null, exif = null, originalSize = 0, previewCanvas = null, src = null, thumbSrc = null, comparing = false, sliding = false, busy = false;
 const gpu = FL.renderer(), view = $('view'), ctx = view.getContext('2d');
 let ready = false;
 const recipes = () => [...FL.RECIPES, ...mine];
 const current = () => recipes().find(r => r.id === selected);
+const CALM = matchMedia('(prefers-reduced-motion: reduce)');
 
 let noteTimer;
 function note(text, ms = 3500) { $('note').textContent = text; $('note').classList.remove('off'); clearTimeout(noteTimer); if (ms) noteTimer = setTimeout(() => $('note').classList.add('off'), ms); }
@@ -534,17 +534,20 @@ let queued = false;
 function redraw() { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; paint(); }); } }
 function paint() {
   if (!ready || !src) return;
-  const out = gpu.render(src, comparing ? FL.RECIPES[0].look : look, sliding ? 17 : 33);
+  const out = comparing ? gpu.render(src, FL.RECIPES[0].look) : gpu.render(src, look, sliding ? 17 : 33);
   if (view.width !== src.w || view.height !== src.h) { view.width = src.w; view.height = src.h; }
   ctx.drawImage(out, 0, 0);
 }
 function resized(image, w, h) { const c = el('canvas', {width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h))}), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(image, 0, 0, c.width, c.height); return c; }
+// Fits the photo to the space at once. layout() then redraws it sharply at the new size.
+function place() {
+  const box = $('stage'), s = Math.min(box.clientWidth / full.width, box.clientHeight / full.height), w = full.width * s, h = full.height * s;
+  if (w < 2 || h < 2) return false;
+  view.style.width = w + 'px'; view.style.height = h + 'px'; fitW = w; fitH = h; move(); return true;
+}
 function layout() {
-  if (!full || !ready) return;
-  const box = $('stage').getBoundingClientRect(), s = Math.min(box.width / full.width, box.height / full.height), w = full.width * s, h = full.height * s;
-  if (w < 2 || h < 2) return;
-  view.style.width = w + 'px'; view.style.height = h + 'px';
-  fitW = w; fitH = h; move();
+  if (!full || !ready || !place()) return;
+  const w = fitW, h = fitH;
   // Zoomed in, draw more pixels so detail and grain are real rather than stretched.
   const long = Math.max(w, h), want = Math.min(devicePixelRatio || 1, 3) * long, d = Math.min(zoom > 1.05 ? Math.max(want, Math.min(want * zoom, 3000)) : Math.min(want, 2000), Math.max(full.width, full.height, 800)) / long;
   if (src && src.of === full && Math.abs(src.w / (w * d) - 1) < .02) return;
@@ -553,16 +556,16 @@ function layout() {
   previewCanvas = resized(c, w * d, h * d);
   if (src) src.free(); src = gpu.source(previewCanvas); src.of = full; paint();
 }
-let thumbJob = 0; const thumbs = new Map();
+const TW = 222, TH = 240; let thumbJob = 0; const thumbs = new Map();
 async function drawThumbs() {
   const job = ++thumbJob;
-  for (const node of [...document.querySelectorAll('.strip canvas')]) {
+  for (const node of [...document.querySelectorAll('#strip canvas')]) {
     const r = recipes().find(r => r.id === node.dataset.id); if (!r) continue;
     const key = r.id + (r.custom ? JSON.stringify(r.look) : ''), fresh = !thumbs.has(key);
     if (job !== thumbJob || (fresh && (!thumbSrc || !ready))) return;
     if (fresh) {
-      const out = gpu.render(thumbSrc, r.look, 17), m = Math.min(out.width, out.height), c = el('canvas', {width: 168, height: 168});
-      c.getContext('2d').drawImage(out, (out.width - m) / 2, (out.height - m) / 2, m, m, 0, 0, 168, 168); thumbs.set(key, c);
+      const out = gpu.render(thumbSrc, r.look, 17), k = Math.min(out.width / TW, out.height / TH), c = el('canvas', {width: TW, height: TH});
+      c.getContext('2d').drawImage(out, (out.width - TW * k) / 2, (out.height - TH * k) / 2, TW * k, TH * k, 0, 0, TW, TH); thumbs.set(key, c);
     }
     node.getContext('2d').drawImage(thumbs.get(key), 0, 0);
     if (fresh) await new Promise(requestAnimationFrame);
@@ -581,9 +584,8 @@ async function open(blob) {
     let c = full; while (c.width > 700) c = resized(c, c.width / 2, c.height / 2);
     const t = 260 / Math.min(c.width, c.height), small = resized(c, c.width * t, c.height * t);
     if (thumbSrc) thumbSrc.free(); thumbSrc = gpu.source(small); thumbSrc.canvas = small; thumbs.clear(); zoomTo(1);
-    $('mood').getContext('2d').drawImage(small, 0, 0, 48, 48);
-    showTabs(); layout(); drawThumbs(); refresh();
-    note('Pinch to zoom. Hold to see the original.', 4000);
+    showScreen(); layout(); drawThumbs(); refresh();
+    note('Hold the photo to see the original', 3000);
   } catch (e) { console.error(e); note('That photo couldn\u2019t be opened. Try another one.', 6000); }
   finally { URL.revokeObjectURL(url); }
 }
@@ -612,7 +614,7 @@ async function jpegWithin(canvas, limit) {
 }
 $('save').onclick = async () => {
   if (busy || !full) return;
-  busy = true; $('save').disabled = true; $('save').textContent = 'Saving'; await new Promise(r => setTimeout(r, 30));
+  busy = true; $('save').disabled = true; $('save').textContent = 'Saving…'; await new Promise(r => setTimeout(r, 30));
   let photo;
   try {
     let image = full, blob;
@@ -647,7 +649,7 @@ let shelf = null, stored = [], local = [];
 try { local = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
 const clean = r => ({id: String(r.id), name: String(r.name || 'My Recipe'), made: +r.made || 0, look: FL.look(r.look), custom: true});
 function keepLocal() { try { localStorage.setItem(KEY, JSON.stringify(local)); } catch {} }
-function merge() { const ids = new Set(local.map(r => r.id)); mine = [...stored.filter(r => !ids.has(r.id)), ...local].map(clean).sort((a, b) => a.made - b.made); if (!current()) selected = 'original'; if (tab === 'Recipes') showPanel(); refresh(); }
+function merge() { const ids = new Set(local.map(r => r.id)); mine = [...stored.filter(r => !ids.has(r.id)), ...local].map(clean).sort((a, b) => a.made - b.made); if (!current()) { selected = 'original'; look = {...FL.RECIPES[0].look}; redraw(); } showStrip(); refresh(); }
 const pack = r => ({name: r.name, made: r.made, look: {...r.look}});
 async function push(r) { if (!shelf) return; try { await shelf.doc(r.id).set(pack(r)); if (local.some(x => x === r)) { local = local.filter(x => x !== r); if (!stored.some(x => x.id === r.id)) stored.push(r); else stored = stored.map(x => x.id === r.id ? r : x); keepLocal(); merge(); } } catch (e) { console.error(e); } }
 function put(r) { local = [...local.filter(x => x.id !== r.id), r]; keepLocal(); merge(); push(r); }
@@ -664,72 +666,111 @@ async function remove(id) {
     for (const r of [...local]) await push(r);
   } catch (e) { console.error(e); shelf = null; }
 })();
-merge();
+
+// ---- Recipes strip ----
+const NAMES = {Fujifilm: 'Fuji'}, FILM = ['Popular', 'Kodak', 'Fujifilm', 'Cinema', 'Vintage', 'Everyday', 'B&W'];
+const reveal = (b, smooth) => { const s = b?.parentElement; if (s) s.scrollTo({left: b.offsetLeft - (s.clientWidth - b.offsetWidth) / 2, behavior: smooth && !CALM.matches ? 'smooth' : 'instant'}); };
+function showStrip(fromStart) {
+  const strip = $('strip'), keep = strip.scrollLeft, groups = [...FILM, ...(mine.length ? ['Mine'] : [])]; if (!groups.includes(cat)) cat = 'Popular';
+  $('cats').replaceChildren(...groups.map(g => { const b = el('button', {textContent: NAMES[g] || g, onclick: () => { cat = g; showStrip(true); refresh(); reveal($('cats').querySelector('[aria-pressed=true]'), true); }}); b.setAttribute('aria-pressed', g === cat); return b; }));
+  const list = recipes().filter(r => r.id === 'original' || (cat === 'Mine' ? r.custom : cat === 'Popular' ? r.popular : r.cat === cat));
+  strip.replaceChildren(...list.map(r => {
+    const c = el('canvas', {width: TW, height: TH}); c.dataset.id = r.id;
+    const b = el('button', {onclick: () => pick(r, b)}, el('i', {className: 'th'}, c, $('tune').content.cloneNode(true)), el('span', {textContent: r.custom ? r.name : r.name.replace(/^(Kodak|Fujicolor|Ilford) (?=.*\d|Vericolor)/, '')}));
+    b.setAttribute('aria-label', r.name); b.dataset.id = r.id; return b;
+  }));
+  strip.scrollLeft = fromStart ? 0 : keep; drawThumbs();
+}
+// First tap changes the photo. Tapping the same recipe again opens its settings.
+function pick(r, b) {
+  if (r.id === selected) return openSheet();
+  selected = r.id; look = {...r.look}; refresh(); redraw(); reveal(b, true);
+}
+
+// ---- Settings sheet: slides over the recipes, so the photo never moves ----
+let sheet = false, syncs = [], drag = null;
+const sheetEl = $('sheet'), EASE = 'cubic-bezier(.32,.72,0,1)';
+const slide = (from, to, ms, more) => sheetEl.animate([{translate: '0 ' + from}, {translate: '0 ' + to}], {duration: CALM.matches ? 0 : ms, easing: EASE, ...more});
+function sizeSheet() { sheetEl.style.height = document.querySelector('main').getBoundingClientRect().bottom - $('panel').getBoundingClientRect().top + 'px'; }
+function openSheet() {
+  if (sheet) return; sheet = true; sheetEl.getAnimations().forEach(a => a.cancel()); showControls(); sheetEl.hidden = false; sheetEl.inert = false; $('panel').inert = true; sizeSheet(); $('rows').scrollTop = 0;
+  slide('100%', '0px', 320); $('close1').focus({preventScroll: true});
+}
+function closeSheet(from = 0) {
+  if (!sheet) return; sheet = false; sheetEl.inert = true; $('panel').inert = false; sheetEl.style.transform = '';
+  slide(from + 'px', '100%', 220, {fill: 'forwards'}).finished.then(a => { if (!sheet) sheetEl.hidden = true; a.cancel(); }, () => {});
+  $('strip').querySelector('[aria-pressed=true]')?.focus({preventScroll: true});
+}
+$('close1').onclick = () => closeSheet();
+addEventListener('keydown', e => { if (e.key === 'Escape' && sheet && !document.querySelector('dialog[open]')) closeSheet(); });
+$('grab').onpointerdown = e => { if (drag || e.target.closest('button')) return; drag = {id: e.pointerId, y: e.clientY, d: 0, t: e.timeStamp}; $('grab').setPointerCapture(e.pointerId); };
+$('grab').onpointermove = e => { if (drag?.id !== e.pointerId) return; const d = e.clientY - drag.y; drag.d = d > 0 ? d : Math.max(d * .2, -12); sheetEl.style.transform = `translateY(${drag.d}px)`; };
+$('grab').onpointerup = $('grab').onpointercancel = e => {
+  if (drag?.id !== e.pointerId) return; const {d, t} = drag; drag = null;
+  if (e.type === 'pointerup' && (d > 50 || d > 12 && d / (e.timeStamp - t) > .4)) return closeSheet(d);
+  sheetEl.style.transform = ''; slide(d + 'px', '0px', 200);
+};
 
 // ---- Controls ----
-function select(r) { selected = r.id; look = {...r.look}; refresh(); redraw(); }
+const sync = () => syncs.forEach(f => f());
 function refresh() {
-  const r = current(), changed = r && !same(r.look, look);
-  $('title').textContent = !full ? 'FilmLab' : r ? r.name : 'Custom'; $('revert').hidden = !changed || !full;
-  for (const b of document.querySelectorAll('.strip [data-id]')) if (b.tagName === 'BUTTON') b.setAttribute('aria-pressed', b.dataset.id === selected);
-  window.claude?.hot?.snapshot?.(() => ({look, selected, tab, cat}));
+  const r = current();
+  for (const b of $('strip').children) { const on = b.dataset.id === r?.id, x = recipes().find(q => q.id === b.dataset.id); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', x.name + (on ? ', open settings' : '')); }
+  window.claude?.hot?.snapshot?.(() => ({look, selected, cat}));
 }
-$('revert').onclick = () => { look = {...current().look}; showPanel(); refresh(); redraw(); };
-function change(k, v) { look[k] = v; refresh(); redraw(); }
+function change(k, v) { look[k] = v; refresh(); redraw(); sync(); }
 
 function control(c) {
-  if (c.card) { const r = current(), d = el('p', {className: 'card'}); if (r?.card) d.append(el('b', {textContent: r.name}), ' by ' + r.by + '. Camera settings: ' + r.card + '.'); else d.textContent = r?.custom ? 'One of your own recipes.' : 'No recipe applied.'; return d; }
-  if (c.save) return el('button', {className: 'pill', textContent: 'Save as my recipe', onclick: ask});
+  if (c.card) { const d = el('p', {className: 'tip'}), show = () => { const r = current(); d.replaceChildren(); if (r?.card) d.append(el('b', {textContent: r.name}), ' by ' + r.by + '. Camera settings: ' + r.card + '.'); else d.textContent = r?.custom ? 'One of your own recipes.' : 'No recipe applied.'; }; show(); syncs.push(show); return d; }
+  if (c.acts) {
+    const r = current(), reset = el('button', {className: 'btn soft', textContent: 'Reset', onclick: () => { look = {...current().look}; refresh(); redraw(); sync(); }}), show = () => reset.disabled = !current() || same(current().look, look);
+    show(); syncs.push(show); return el('div', {className: 'pair'}, reset, r?.custom ? el('button', {className: 'btn soft', textContent: 'Update or delete', onclick: () => manage(current())}) : el('button', {className: 'btn soft', textContent: 'Save as my recipe', onclick: ask}));
+  }
   if (c.tip) return el('p', {className: 'tip', textContent: c.tip});
-  const row = el('div', {className: 'row'}), id = 'set-' + c.k; row.append(el('label', {htmlFor: id, textContent: c.name}));
-  if (c.pick) { const s = el('select', {id}); for (const [v, t] of c.pick) s.append(el('option', {value: v, textContent: t})); s.value = look[c.k]; s.onchange = () => { if (look.strength === 0) { look.strength = 100; change(c.k, s.value); showPanel(); } else change(c.k, s.value); }; row.append(s); return row; }
-  if (c.seg) { const g = el('div', {className: 'seg', id, role: 'group', ariaLabel: c.name}); for (const [v, t] of c.seg) { const b = el('button', {textContent: t, onclick: () => { wake(); change(c.k, v); [...g.children].forEach(x => x.setAttribute('aria-pressed', x === b)); }}); b.setAttribute('aria-pressed', look[c.k] === v); g.append(b); } row.append(g); return row; }
+  const row = el('div', {className: 'row'}), id = 'set-' + c.k; row.append(el('label', {htmlFor: id, id: id + '-l', textContent: c.name}));
+  if (c.pick) { const s = el('select', {id}); for (const [v, t] of c.pick) s.append(el('option', {value: v, textContent: t})); s.onchange = () => { wake(); change(c.k, s.value); }; const show = () => s.value = look[c.k]; show(); syncs.push(show); row.append(s); return row; }
+  if (c.seg) {
+    const g = el('div', {className: 'seg', id, role: 'group'}); g.setAttribute('aria-labelledby', id + '-l');
+    for (const [v, t] of c.seg) g.append(el('button', {textContent: t, onclick: () => { wake(); change(c.k, v); }}));
+    const show = () => [...g.children].forEach((x, i) => x.setAttribute('aria-pressed', look[c.k] === c.seg[i][0])); show(); syncs.push(show); row.append(g); return row;
+  }
   const step = c.step || 1, zero = c.zero ?? 0, s = el('input', {type: 'range', id, min: c.min, max: c.max, step}), val = el('button', {className: 'val'});
   val.setAttribute('aria-label', 'Reset ' + c.name);
-  const show = () => { const v = look[c.k]; val.textContent = (v > 0 && c.min < 0 ? '+' : '') + v.toFixed(step < 1 ? 1 : 0); val.classList.toggle('on', v !== zero); s.style.setProperty('--p', (v - c.min) / (c.max - c.min) * 100 + '%'); };
-  s.value = look[c.k]; show();
-  s.oninput = () => { sliding = true; wake(c.k); change(c.k, +s.value); show(); };
+  const show = () => { const v = look[c.k]; s.value = v; val.textContent = (v > 0 && c.min < 0 ? '+' : '') + v.toFixed(step < 1 ? 1 : 0); s.style.setProperty('--p', (v - c.min) / (c.max - c.min) * 100 + '%'); };
+  show(); syncs.push(show);
+  s.oninput = () => { sliding = true; const v = +s.value; wake(c.k); change(c.k, v); };
   s.onchange = () => { sliding = false; redraw(); };
-  val.onclick = () => { s.value = zero; change(c.k, zero); show(); };
+  val.onclick = () => change(c.k, zero);
   row.append(s, val); return row;
 }
-// Original has strength 0. Turn it on when someone starts adjusting from there, keeping colours neutral.
+// Original has strength 0. Turn it on when someone starts adjusting from there.
 function wake(k) { if (look.strength === 0 && k !== 'strength') look.strength = 100; }
+function showControls() {
+  syncs = []; $('rows').replaceChildren(...MAIN.map(control), ...MORE.flatMap(([t, ...c]) => [el('h3', {textContent: t}), ...c.map(control)]));
+}
+function showScreen() {
+  const open = !!full; for (const [id, on] of [['photos', open], ['save', open], ['view', open], ['start', !open], ['panel', open]]) $(id).hidden = !on;
+}
 
-function showPanel(fromStart) {
-  const p = $('panel'), keep = p.querySelector('.strip')?.scrollLeft || 0; p.replaceChildren(); p.scrollTop = 0;
-  if (tab !== 'Recipes') { p.append(el('div', {className: 'rows'}, ...TABS[tab].map(control))); return; }
-  const groups = ['Popular', 'Kodak', 'Fujifilm', 'Cinema', 'Vintage', 'Everyday', 'B&W', ...(mine.length ? ['Mine'] : [])]; if (!groups.includes(cat)) cat = 'Popular';
-  const cats = el('div', {className: 'cats'}); let at;
-  for (const g of groups) { const b = el('button', {textContent: g, onclick: () => { cat = g; showPanel(true); refresh(); }}); b.setAttribute('aria-pressed', g === cat); if (g === cat) at = b; cats.append(b); }
-  const strip = el('div', {className: 'strip'});
-  for (const r of recipes().filter(r => r.id === 'original' || (cat === 'Mine' ? r.custom : cat === 'Popular' ? r.popular : r.cat === cat))) {
-    const c = el('canvas', {width: 168, height: 168}); c.dataset.id = r.id;
-    const b = el('button', {onclick: () => { if (r.custom && r.id === selected) manage(r); else { select(r); b.scrollIntoView({behavior: 'smooth', inline: 'nearest', block: 'nearest'}); if (r.custom) note('Tap it again to update or delete it'); } }}, c, el('span', {textContent: r.custom ? r.name : r.name.replace(/^(Kodak|Fujicolor|Ilford) (?=.*\d|Vericolor)/, '')}));
-    b.setAttribute('aria-label', r.name);
-    b.dataset.id = r.id; b.setAttribute('aria-pressed', r.id === selected); strip.append(b);
-  }
-  p.append(cats, strip); strip.scrollLeft = fromStart ? 0 : keep; cats.scrollLeft = at.offsetLeft - cats.clientWidth / 2 + at.offsetWidth / 2; drawThumbs();
-}
-function go(t) { tab = t; showTabs(); showPanel(); refresh(); }
-function showTabs() {
-  const open = !!full, more = tab !== 'Recipes';
-  for (const [id, on] of [['photos', open], ['save', open], ['view', open], ['add', !open], ['send', !open], ['panel', open], ['more', open], ['tabs', open && more]]) $(id).hidden = !on;
-  $('more').setAttribute('aria-pressed', more);
-  $('tabs').replaceChildren(...Object.keys(TABS).slice(1).map(t => { const b = el('button', {textContent: t, onclick: () => go(t)}); b.setAttribute('aria-pressed', t === tab); return b; }), el('button', {className: 'end', textContent: 'Done', onclick: () => go('Recipes')}));
-}
-$('more').onclick = () => go(tab === 'Recipes' ? 'Film' : 'Recipes');
+// ---- Light and dark: follows the phone until you choose ----
+const night = matchMedia('(prefers-color-scheme: dark)'), root = document.documentElement;
+let mode = null; try { mode = localStorage.getItem('filmlab-mode'); } catch {}
+const phoneMode = () => root.dataset.theme || (night.matches ? 'dark' : 'light');
+function paintMode() { const m = mode || phoneMode(); root.dataset.mode = m; $('mode').setAttribute('aria-label', m === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'); paintBar(); }
+function paintBar() { $('bar').content = getComputedStyle(root).getPropertyValue('--bg').trim(); }
+$('mode').onclick = () => { const m = root.dataset.mode === 'dark' ? 'light' : 'dark'; mode = m === phoneMode() ? null : m; try { mode ? localStorage.setItem('filmlab-mode', mode) : localStorage.removeItem('filmlab-mode'); } catch {} paintMode(); };
+night.addEventListener('change', paintMode); const themeWatch = new MutationObserver(paintMode); themeWatch.observe(root, {attributes: true, attributeFilter: ['data-theme']});
 
 function ask() { $('recipeName').value = ''; $('ask').returnValue = ''; $('ask').showModal(); }
-$('ask').onclose = () => { if ($('ask').returnValue !== 'ok') return; const r = {id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: $('recipeName').value.trim() || 'My Recipe', made: Date.now(), look: {...look}}; selected = r.id; put(r); cat = 'Mine'; go('Recipes'); note('Saved under Mine'); requestAnimationFrame(() => document.querySelector('.strip')?.scrollTo({left: 9999})); };
+$('ask').onclose = () => { if ($('ask').returnValue !== 'ok') return; const r = {id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: $('recipeName').value.trim() || 'My Recipe', made: Date.now(), look: {...look}}; selected = r.id; put(r); cat = 'Mine'; showStrip(); refresh(); showControls(); $('rows').scrollTop = 0; closeSheet(); note('Saved under Mine'); requestAnimationFrame(() => { reveal($('strip').lastElementChild); reveal($('cats').lastElementChild); }); };
 let managing = null;
 function manage(r) { managing = r; $('manageTitle').textContent = r.name; $('manageUpdate').disabled = same(r.look, look); $('manage').returnValue = ''; $('manage').showModal(); }
-$('manage').onclose = () => { const v = $('manage').returnValue; if (v === 'update') { put({id: managing.id, name: managing.name, made: managing.made, look: {...look}}); note('Recipe updated'); } if (v === 'delete') remove(managing.id); };
+$('manage').onclose = () => { const v = $('manage').returnValue; if (v === 'update') { put({id: managing.id, name: managing.name, made: managing.made, look: {...look}}); note('Recipe updated'); } if (v === 'delete') { remove(managing.id); closeSheet(); } };
 
 // ---- Zoom, pan, and hold to compare ----
 var zoom = 1, panX = 0, panY = 0, fitW = 0, fitH = 0, sharpen;
 const fingers = new Map(); let grip = null, holdTimer, tapped = null, moved = false;
-const compare = on => { if (comparing !== on) { comparing = on; if (on) $('title').textContent = 'Original'; else refresh(); redraw(); } };
+const compare = on => { if (comparing !== on) { comparing = on; if (on) note('Original', 0); else $('note').classList.add('off'); redraw(); } };
 function move() {
   const box = $('stage'), mx = Math.max(0, (fitW * zoom - box.clientWidth) / 2), my = Math.max(0, (fitH * zoom - box.clientHeight) / 2);
   panX = Math.min(mx, Math.max(-mx, panX)); panY = Math.min(my, Math.max(-my, panY));
@@ -774,14 +815,14 @@ $('stage').oncontextmenu = e => e.preventDefault();
 // iPhones can drop graphics memory in the background. Rebuild it on return.
 gpu.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); ready = false; });
 gpu.canvas.addEventListener('webglcontextrestored', () => { ready = gpu.init(); src = null; if (thumbSrc) thumbSrc = Object.assign(gpu.source(thumbSrc.canvas), {canvas: thumbSrc.canvas}); layout(); drawThumbs(); });
-let fit; const watch = new ResizeObserver(() => { clearTimeout(fit); fit = setTimeout(layout, 60); });
+let fit; const watch = new ResizeObserver(() => { clearTimeout(fit); fit = setTimeout(() => { layout(); if (sheet) sizeSheet(); }, 60); });
 
 function start(saved) {
-  if (saved?.look) { look = FL.look(saved.look); selected = saved.selected || 'original'; tab = saved.tab in TABS ? saved.tab : 'Recipes'; cat = saved.cat || 'Popular'; }
-  showTabs(); showPanel(); refresh();
+  mine = local.map(clean);
+  if (saved?.look) { look = FL.look(saved.look); selected = saved.selected || 'original'; cat = saved.cat || 'Popular'; }
+  paintMode(); showScreen(); showStrip(); showControls(); refresh();
   try { ready = gpu.init(); } catch (e) { console.error(e); }
   if (!ready) { note('This browser can\u2019t run the photo engine. Update iOS and try again.', 0); $('save').disabled = true; return; }
-  const g = $('mood').getContext('2d'), sky = g.createLinearGradient(0, 0, 48, 48); [['#1d5c63', 0], ['#c9863f', .5], ['#8f2f24', 1]].forEach(([c, at]) => sky.addColorStop(at, c)); g.fillStyle = sky; g.fillRect(0, 0, 48, 48);
   watch.observe($('stage'));
 }
 const hot = window.claude?.hot; hot?.ready ? hot.ready(start) : start(hot?.data);
